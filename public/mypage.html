@@ -395,6 +395,18 @@
             await syncPremiumThemes(user);
         });
 
+        // 有料テーマをアカウントに保存する。2026-12-19〜サーバー（musicSyncPremiumThemes）が RevenueCat に
+        // 「本当に買ったか」を問い合わせてから書く（アプリからは書けなくする準備）
+        async function savePremiumThemesOnServer() {
+            try {
+                const r = await firebase.app().functions("asia-northeast1").httpsCallable('musicSyncPremiumThemes')({});
+                return (r.data && r.data.themes) || [];
+            } catch (e) {
+                console.error("Premium theme save error:", e);
+                return [];
+            }
+        }
+
         // App Store（RevenueCat）で有効なプレミアムテーマを持ち物に足す。
         // ログイン中なら、まだアカウントに無い分をアカウントにも保存する（ログインせずに買った分の引き継ぎ）
         async function syncPremiumThemes(user) {
@@ -404,15 +416,7 @@
             if (newIds.length === 0) return;
 
             musicData.ownedThemes.push(...newIds);
-            if (user) {
-                try {
-                    await db.collection("users").doc(user.uid).update({
-                        ownedMusicThemes: firebase.firestore.FieldValue.arrayUnion(...newIds)
-                    });
-                } catch (e) {
-                    console.error("Premium theme save error:", e);
-                }
-            }
+            if (user) await savePremiumThemesOnServer();
             renderShop();
         }
 
@@ -632,9 +636,7 @@
             }
             // ログインしていればアカウントにも保存する（していなければ、ログインした時に syncPremiumThemes が保存する）
             if (user) {
-                await db.collection("users").doc(user.uid).update({
-                    ownedMusicThemes: firebase.firestore.FieldValue.arrayUnion(itemId)
-                });
+                await savePremiumThemesOnServer();
             }
             await equipMusicItem(itemId, 'theme', null);
             showToast(user
@@ -684,9 +686,7 @@
             const user = auth.currentUser;
             // ログイン中ならFirestoreに同期
             if (user) {
-                await db.collection("users").doc(user.uid).update({
-                    ownedMusicThemes: musicData.ownedThemes
-                });
+                await savePremiumThemesOnServer();
             }
             
             showToast(currentLang === 'en' 
