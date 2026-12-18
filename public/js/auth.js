@@ -34,7 +34,9 @@ async function initRevenueCat() {
         }
     }
 }
-initRevenueCat();
+const revenueCatReady = initRevenueCat();
+// RevenueCat の初期化とログイン（logIn）が終わるのを待つための約束。ログイン状態が変わるたびに作り直す
+let revenueCatIdentityReady = revenueCatReady;
 
 function safeAlert(msg, callback) {
     alert(msg);
@@ -55,12 +57,20 @@ auth.onAuthStateChanged(async (user) => {
     const loginProviderText = document.getElementById("loginProviderText");
     const userGoldDisplay = document.getElementById("userGoldDisplay");
 
-    if (user) {
+    revenueCatIdentityReady = (async () => {
+        await revenueCatReady;
         const isNative = window.Capacitor && window.Capacitor.isNativePlatform();
-        if (isNative) {
-            const Purchases = window.Capacitor.Plugins.Purchases;
-            await Purchases.logIn({ appUserID: user.uid });
+        if (user && isNative) {
+            try {
+                await window.Capacitor.Plugins.Purchases.logIn({ appUserID: user.uid });
+            } catch (e) {
+                console.error("RevenueCat logIn error:", e);
+            }
         }
+    })();
+
+    if (user) {
+        await revenueCatIdentityReady;
         const userRef = db.collection("users").doc(user.uid);
         const userDoc = await userRef.get();
         let displayName = user.displayName;
@@ -335,4 +345,26 @@ function deleteUserAccount() {
             }
         }
     });
+}
+
+// App Store で買ったプレミアムテーマのうち、今有効なものの ID を返す
+// （ログインしていない時に買った分も、ログイン後は RevenueCat が引き継ぐ）
+const PREMIUM_THEME_IDS = ['theme-premium-komiya', 'theme-premium-shioya', 'theme-premium-happa', 'theme-premium-machida'];
+
+async function getActivePremiumThemeIds() {
+    const isNative = window.Capacitor && window.Capacitor.isNativePlatform();
+    if (!isNative) return [];
+
+    try {
+        await revenueCatIdentityReady;
+        const Purchases = window.Capacitor.Plugins.Purchases;
+        const { customerInfo } = await Purchases.getCustomerInfo();
+        return PREMIUM_THEME_IDS.filter(itemId => {
+            const entitlementId = itemId.replace('theme-premium-', 'entitlement_');
+            return typeof customerInfo.entitlements.active[entitlementId] !== "undefined";
+        });
+    } catch (e) {
+        console.error("Entitlement sync error:", e);
+        return [];
+    }
 }

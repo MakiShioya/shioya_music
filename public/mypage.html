@@ -376,13 +376,38 @@
             if (user) {
                 await loadMusicShopData(user);
             } else {
+                musicData.currentTheme = localStorage.getItem('shioyaMusic_theme') || 'theme-default';
                 renderShop();
             }
             updateSettingIcon();
-            
+
             // データ取得と描画が終わったらロード画面をフェードアウト
-            hideLoadingScreen(); 
+            hideLoadingScreen();
+
+            // App Store で買ったテーマを持ち物に反映（アプリ版だけ）
+            await syncPremiumThemes(user);
         });
+
+        // App Store（RevenueCat）で有効なプレミアムテーマを持ち物に足す。
+        // ログイン中なら、まだアカウントに無い分をアカウントにも保存する（ログインせずに買った分の引き継ぎ）
+        async function syncPremiumThemes(user) {
+            const activeIds = await getActivePremiumThemeIds();
+            if (auth.currentUser !== user) return; // 待っている間にログイン状態が変わった
+            const newIds = activeIds.filter(id => !musicData.ownedThemes.includes(id));
+            if (newIds.length === 0) return;
+
+            musicData.ownedThemes.push(...newIds);
+            if (user) {
+                try {
+                    await db.collection("users").doc(user.uid).update({
+                        ownedMusicThemes: firebase.firestore.FieldValue.arrayUnion(...newIds)
+                    });
+                } catch (e) {
+                    console.error("Premium theme save error:", e);
+                }
+            }
+            renderShop();
+        }
 
         async function loadMusicShopData(user) {
             const doc = await db.collection("users").doc(user.uid).get();
@@ -433,7 +458,7 @@
         function renderGrid(containerId, items, type) {
             const container = document.getElementById(containerId);
             container.innerHTML = '';
-            
+
             const txtEquipped = currentLang === 'en' ? 'Equipped' : '装備中';
             const txtOwned = currentLang === 'en' ? 'Owned' : '所持済み';
             const txtLogin = currentLang === 'en' ? 'Login Req.' : '要ログイン';
@@ -445,10 +470,10 @@
                 const isAuth = !!auth.currentUser;
                 const currentId = (type === 'icon') ? musicData.currentIcon : musicData.currentTheme;
                 const ownedList = (type === 'icon') ? musicData.ownedIcons : musicData.ownedThemes;
-                
+
                 const isOwned = ownedList.includes(item.id);
                 const isEquipped = currentId === item.id;
-                
+
                 let badgeHtml = '';
                 if (isEquipped) badgeHtml = `<div class="status-badge badge-equipped">${txtEquipped}</div>`;
                 else if (isOwned) badgeHtml = `<div class="status-badge badge-owned">${txtOwned}</div>`;
@@ -473,13 +498,15 @@
                 let btnAction = '';
                 const itemName = currentLang === 'en' ? item.labelEn : item.label;
 
-                if (!isAuth && item.price > 0 && !item.rcPackageId) {
-                    btnHtml = `<button class="dl-btn" style="width: 100%; opacity: 0.5; position: relative; z-index: 2;" disabled>${txtLogin}</button>`;
-                } else if (isEquipped) {
+                // 持っている物は、ログインしていなくても着替えられる（App Store で買ったテーマのため）
+                // ゴールドで買う物は、ゴールドがアカウントにあるのでログインが必要
+                if (isEquipped) {
                     btnHtml = `<button class="dl-btn" style="width: 100%; opacity: 0.5; border-color: var(--accent-orange); position: relative; z-index: 2;" disabled>${txtEquipped}</button>`;
                 } else if (isOwned) {
                     btnAction = `equipMusicItem('${item.id}', '${type}', '${item.xcode || ''}')`;
                     btnHtml = `<button class="dl-btn" style="width: 100%; position: relative; z-index: 2;" onclick="${btnAction}">${txtEquip}</button>`;
+                } else if (!isAuth && item.price > 0 && !item.rcPackageId) {
+                    btnHtml = `<button class="dl-btn" style="width: 100%; opacity: 0.5; position: relative; z-index: 2;" disabled>${txtLogin}</button>`;
                 } else {
                     if (item.rcPackageId) {
                         btnAction = `buyPremiumItem('${item.id}', '${item.rcPackageId}', '${itemName}')`;
@@ -499,7 +526,7 @@
                 const div = document.createElement('div');
                 div.className = `shop-card ${isEquipped ? 'equipped' : ''} ${isOwned ? 'owned' : ''}`;
                 if (customBgStyle) div.style.cssText = customBgStyle;
-                
+
                 div.innerHTML = `
                     ${characterBgHtml}
                     ${badgeHtml}
@@ -572,21 +599,21 @@
 
         if (typeof customerInfo.entitlements.active[entitlementId] !== "undefined") {
             const user = auth.currentUser;
-            
-            // ✅ ログインしていればFirestoreに保存、していなければ成功メッセージのみ
-            if (user) {
+            if (!musicData.ownedThemes.includes(itemId)) {
                 musicData.ownedThemes.push(itemId);
+            }
+            // ログインしていればアカウントにも保存する（していなければ、ログインした時に syncPremiumThemes が保存する）
+            if (user) {
                 await db.collection("users").doc(user.uid).update({
                     ownedMusicThemes: firebase.firestore.FieldValue.arrayUnion(itemId)
                 });
-                equipMusicItem(itemId, 'theme', null);
-                showToast(currentLang === 'en' ? `Purchased "${label}"!` : `「${label}」を購入しました！`);
-            } else {
-                // ログインしていない場合：アイテムは即時反映されるが、同期できないことを伝える
-                showToast(currentLang === 'en' 
-                    ? "Purchased! Log in later to sync this item across devices." 
-                    : "購入完了！後でログインすればデータを他の端末と同期できます。");
             }
+            await equipMusicItem(itemId, 'theme', null);
+            showToast(user
+                ? (currentLang === 'en' ? `Purchased "${label}"!` : `「${label}」を購入しました！`)
+                : (currentLang === 'en'
+                    ? "Purchased! Log in later to sync this item."
+                    : "購入完了！\n後でログインすればデータを同期できます。"));
         }
     } catch (e) {
         if (!e.userCancelled) {
@@ -651,8 +678,7 @@
 
         async function equipMusicItem(itemId, type, xcode) {
             const user = auth.currentUser;
-            if(!user) return;
-            
+
             const updateData = {};
             if (type === 'icon') {
                 updateData.currentMusicIcon = itemId;
@@ -664,8 +690,11 @@
                 selectTheme(itemId); 
             }
 
-            await db.collection("users").doc(user.uid).update(updateData);
-            renderShop(); 
+            // ログインしていればアカウントにも保存（していなければ、この端末の中だけで切り替わる）
+            if (user) {
+                await db.collection("users").doc(user.uid).update(updateData);
+            }
+            renderShop();
         }
 
         function selectTheme(themeName, notify = true) {
