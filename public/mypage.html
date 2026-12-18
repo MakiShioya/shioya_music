@@ -456,6 +456,25 @@
             if (icon) icon.src = `image/setting${suffix}.png`;
         }
 
+        // App Store の値段（RevenueCat の商品情報の priceString。例：日本は「¥300」、アメリカは「$1.99」）
+        const storePrices = {};
+
+        async function loadStorePrices() {
+            const isNative = window.Capacitor && window.Capacitor.isNativePlatform();
+            if (!isNative) return;
+            try {
+                await revenueCatReady;
+                const offerings = await window.Capacitor.Plugins.Purchases.getOfferings();
+                const packages = (offerings.current && offerings.current.availablePackages) || [];
+                packages.forEach(p => {
+                    if (p.product && p.product.priceString) storePrices[p.identifier] = p.product.priceString;
+                });
+                if (packages.length > 0) renderShop();
+            } catch (e) {
+                console.error("商品情報（値段）の取得に失敗しました:", e);
+            }
+        }
+
         function renderShop() {
             renderGrid('normal-icon-list', NORMAL_ICONS, 'icon');
             renderGrid('normal-theme-list', NORMAL_THEMES, 'theme');
@@ -525,7 +544,9 @@
 
                 let priceText = '';
                 if (item.rcPackageId) {
-                    priceText = `<div class="card-price free" style="position: relative; z-index: 2; color: var(--accent-pink);">${item.price}</div>`;
+                    // App Store の値段（その国の通貨）を読めていればそれを、読めなければ（Web 版など）決めておいた値段を出す
+                    const priceLabel = storePrices[item.rcPackageId] || item.price;
+                    priceText = `<div class="card-price free" style="position: relative; z-index: 2; color: var(--accent-pink);">${priceLabel}</div>`;
                 } else {
                     priceText = item.price === 0 ? `<span class="card-price free" style="position: relative; z-index: 2;">${txtFree}</span>` : `<div class="card-price" style="position: relative; z-index: 2;">${item.price.toLocaleString()}G</div>`;
                 }
@@ -783,6 +804,7 @@
         }
 
         initLoadingScreen();
+        loadStorePrices();
     </script>
 </body>
 </html>
