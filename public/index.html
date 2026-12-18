@@ -1,290 +1,231 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-mode="light" data-theme="theme-default">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#290F0E">
     <title>しおやミュージック | Shioya Music</title>
-    <link rel="stylesheet" href="css/style.css">
+    <script src="js/theme.js?v=20261219"></script>
+    <link rel="preload" href="font/shioya-hand.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/style.css?v=20261219">
     <script src="https://cdn.apple-cloudkit.com/ck/2/cloudkit.js"></script>
-    <style>
-        .track-item {
-            position: relative;
-            overflow: hidden;
-        }
-        .track-item.downloaded::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 0;
-            width: 0; height: 0;
-            border-style: solid;
-            border-width: 25px 25px 0 0;
-            border-color: var(--accent-orange) transparent transparent transparent;
-            z-index: 1;
-        }
-        .track-item-img, .track-item-info, .track-item-playing-icon {
-            position: relative;
-            z-index: 2;
-        }
-        /* 未ダウンロードかつオフライン時の見た目 */
-        .track-item.not-playable {
-            opacity: 0.5;
-            filter: grayscale(1);
-            cursor: not-allowed;
-        }
-
-        /* ==========================================
-           ✅ ロード画面用スタイル
-           ========================================== */
-        .loading-screen {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: linear-gradient(135deg, var(--bg-grad-start) 0%, var(--bg-grad-end) 100%);
-            z-index: 9999;
-            display: flex; justify-content: center; align-items: center;
-            transition: opacity 0.4s ease, visibility 0.4s ease;
-        }
-        .loading-screen.hidden {
-            opacity: 0; visibility: hidden; pointer-events: none;
-        }
-        .loading-content {
-            text-align: center; color: var(--text-main); padding: 20px; width: 90%; max-width: 400px;
-        }
-        .loading-spinner {
-            width: 40px; height: 40px;
-            border: 4px solid rgba(255,255,255,0.1);
-            border-top-color: var(--accent-orange);
-            border-radius: 50%;
-            animation: loading-spin 1s linear infinite;
-            margin: 0 auto 20px auto;
-        }
-        .loading-title {
-            font-family: 'SetoFont', sans-serif;
-            font-size: 1.6rem; font-weight: bold; color: var(--title-color);
-            margin-bottom: 30px; letter-spacing: 3px; text-transform: uppercase;
-        }
-        .loading-tips {
-            background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.05);
-            padding: 15px; border-radius: 8px; font-size: 0.95rem; line-height: 1.6;
-            text-align: left; box-shadow: 0 4px 15px rgba(0,0,0,0.3);
-        }
-        @keyframes loading-spin { 100% { transform: rotate(360deg); } }
-    </style>
 </head>
-<body class="theme-default">
-
-    <script>
-        document.body.className = localStorage.getItem('shioyaMusic_theme') || 'theme-default';
-    </script>
+<body>
+    <!-- 線の絵のアイコン（使う所で <svg class="ico"><use href="#i-xxx"/></svg>） -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5V14"/><path d="M12 17v.5"/></symbol>
+        <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+        <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+        <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
+        <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+        <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+        <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M4 7h3l10 10h3M4 17h3l3-3M14 10l3-3h3M18 5l2 2-2 2M18 15l2 2-2 2"/></symbol>
+        <symbol id="i-prev" viewBox="0 0 24 24"><path d="M7 5v14M19 5l-9 7 9 7z"/></symbol>
+        <symbol id="i-next" viewBox="0 0 24 24"><path d="M17 5v14M5 5l9 7-9 7z"/></symbol>
+        <symbol id="i-loop" viewBox="0 0 24 24"><path d="M4 11V9a3 3 0 0 1 3-3h11l-3-3M20 13v2a3 3 0 0 1-3 3H6l3 3"/></symbol>
+        <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6"/></symbol>
+        <symbol id="i-muted" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9l5 6M21 9l-5 6"/></symbol>
+    </svg>
 
     <div id="loadingScreen" class="loading-screen">
         <div class="loading-content">
             <div class="loading-spinner"></div>
-            <div class="loading-title" id="loadingTitle">tips</div>
-            <div class="loading-tips" id="loadingTips">音楽を読み込んでいます...</div>
+            <div class="loading-title" id="loadingTitle">Tips</div>
+            <div class="panel"><div class="ribbon r3">Tips</div><div class="loading-tips" id="loadingTips">音楽を読み込んでいます...</div></div>
         </div>
     </div>
-    <header>
-        <div class="logo">♪ SHIOYA MUSIC</div>
-        <div class="header-controls">
-            <button onclick="openModal('helpModal')" title="ヘルプ"><img src="image/help.png" id="icon-help" class="icon-img" alt="Help"></button>
-            <button onclick="openModal('settingsModal')" title="設定"><img src="image/setting.png" id="icon-setting" class="icon-img" alt="Settings"></button>
-            <button onclick="window.location.href='mypage.html'" title="マイページ"><img src="image/mypage.png" id="icon-mypage" class="icon-img" alt="MyPage"></button>
-        </div>
+
+    <header class="top-bar">
+        <div class="logo">SHIOYA MUSIC</div>
+        <button class="top-sq" onclick="openModal('helpModal')" title="ヘルプ" aria-label="ヘルプ"><svg class="ico"><use href="#i-help"/></svg></button>
+        <button class="top-sq" onclick="openModal('settingsModal')" title="設定" aria-label="設定"><svg class="ico"><use href="#i-gear"/></svg></button>
+        <button class="top-sq" onclick="window.location.href='mypage.html'" title="マイページ" aria-label="マイページ"><svg class="ico"><use href="#i-user"/></svg></button>
     </header>
 
     <div class="container">
-        <div class="player-section">
-            <div class="art-container" id="artContainer">
-                <img id="coverArt" src="image/mini_komiya_400px.png" alt="Cover Art">
+        <div class="player-section panel">
+            <div class="ribbon">
+                <span><span id="ui-now-label">再生中</span> <span class="visualizer" id="visualizer"><span></span><span></span><span></span><span></span><span></span></span></span>
+                <span id="nowIndex"></span>
             </div>
-            
-            <div class="visualizer" id="visualizer">
-                <span></span><span></span><span></span><span></span><span></span>
-            </div>
-
-            <div class="track-info-main">
-                <div class="title-wrapper">
-                    <img src="image/note.png" class="title-note-icon" alt="note">
-                    <span id="currentTitle">タイトル</span>
+            <div class="now">
+                <div class="art-container" id="artContainer">
+                    <img id="coverArt" src="image/mini_komiya_400px.png" alt="">
                 </div>
-                <div class="track-artist" id="currentArtist">アーティスト</div>
-                
-                <div class="action-buttons">
-                    <button class="btn-action" id="btnLike" title="お気に入り" onclick="toggleLike()">
-                        <img src="image/hart.png" class="icon-img" id="likeIcon" alt="Like">
-                    </button>
-                    <button class="btn-action" onclick="openTrackInfo()" title="楽曲情報">
-                        <img src="image/info.png" id="icon-info" class="icon-img" alt="Info">
-                    </button>
-                    <button class="btn-action" onclick="openDownloadModal()" title="ダウンロード">
-                        <img src="image/download.png" id="icon-download" class="icon-img" alt="Download">
-                    </button>
+                <div class="track-info-main">
+                    <span id="currentTitle">タイトル</span>
+                    <div class="track-artist" id="currentArtist">アーティスト</div>
+                    <div class="action-buttons">
+                        <button class="btn" id="btnLike" title="お気に入り" aria-label="お気に入り" onclick="toggleLike()"><svg class="ico"><use href="#i-heart"/></svg></button>
+                        <button class="btn" onclick="openTrackInfo()" title="楽曲情報" aria-label="楽曲情報"><svg class="ico"><use href="#i-info"/></svg></button>
+                        <button class="btn" id="btnDownload" onclick="openDownloadModal()" title="ダウンロード" aria-label="ダウンロード"><svg class="ico"><use href="#i-download"/></svg></button>
+                    </div>
                 </div>
             </div>
 
             <div class="progress-container">
+                <input type="range" class="meter" id="progressBar" value="0" step="1" min="0" max="100" aria-label="再生位置">
                 <div class="time-display">
                     <span id="currentTime">0:00</span>
-                    <span id="duration" title="クリックで残り時間と切り替え">0:00</span>
+                    <span id="duration" title="押すと残り時間と切り替え">0:00</span>
                 </div>
-                <input type="range" class="progress-bar" id="progressBar" value="0" step="1" min="0" max="100">
             </div>
 
             <div class="controls">
-                <button class="btn-ctrl" id="btnShuffle" title="シャッフル"><img src="image/shuffle.png" id="icon-shuffle" class="icon-img" alt="Shuffle"></button>
-                <button class="btn-prev-next" id="btnPrev" title="前の曲">⏮</button>
-                
-                <button class="btn-play" id="btnPlay">
-                    <img src="image/play.png" class="play-icon-img" id="playIcon" alt="Play/Pause">
+                <button class="btn" id="btnShuffle" title="シャッフル" aria-label="シャッフル"><svg class="ico"><use href="#i-shuffle"/></svg></button>
+                <button class="btn" id="btnPrev" title="前の曲" aria-label="前の曲"><svg class="ico"><use href="#i-prev"/></svg></button>
+                <button class="btn-play" id="btnPlay" title="再生" aria-label="再生・一時停止">
+                    <svg class="ico solid ico-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>
+                    <svg class="ico solid ico-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
                 </button>
-                
-                <button class="btn-prev-next" id="btnNext" title="次の曲">⏭</button>
-                <button class="btn-ctrl" id="btnLoop" title="ループ"><img src="image/loop.png" id="icon-loop" class="icon-img" alt="Loop"></button>
+                <button class="btn" id="btnNext" title="次の曲" aria-label="次の曲"><svg class="ico"><use href="#i-next"/></svg></button>
+                <button class="btn" id="btnLoop" title="ループ" aria-label="ループ"><svg class="ico"><use href="#i-loop"/></svg><span class="badge-1" id="loopOneBadge" hidden>1</span></button>
             </div>
 
             <div class="extra-controls">
-                <div class="volume-control">
-                    <button class="btn-ctrl" id="btnMute"><img src="image/volume.png" class="icon-img" id="volumeIcon" alt="Volume"></button>
-                    <input type="range" class="volume-slider" id="volumeSlider" min="0" max="1" step="0.05" value="0.8">
-                </div>
-                
-                <div class="speed-control">
-                    <select id="speedSelect" title="再生速度">
-                        <option value="0.5">0.5x</option>
-                        <option value="1.0" selected>1.0x</option>
-                        <option value="1.25">1.25x</option>
-                        <option value="1.5">1.5x</option>
-                        <option value="2.0">2.0x</option>
-                    </select>
-                </div>
+                <button class="btn" id="btnMute" title="消音" aria-label="消音">
+                    <svg class="ico ico-volume"><use href="#i-volume"/></svg>
+                    <svg class="ico ico-muted"><use href="#i-muted"/></svg>
+                </button>
+                <input type="range" class="meter" id="volumeSlider" min="0" max="1" step="0.05" value="0.8" aria-label="音量">
+                <select id="speedSelect" class="sel" title="再生速度" aria-label="再生速度">
+                    <option value="0.5">0.5x</option>
+                    <option value="1.0" selected>1.0x</option>
+                    <option value="1.25">1.25x</option>
+                    <option value="1.5">1.5x</option>
+                    <option value="2.0">2.0x</option>
+                </select>
             </div>
 
-            <div class="next-up" id="nextUpDisplay">Next: --</div>
+            <div class="next-up" id="nextUpDisplay">つぎ：--</div>
         </div>
 
         <div class="playlist-section">
-            <div class="playlist-header" style="align-items: center;">
+            <div class="playlist-header">
                 <span class="playlist-title" id="ui-playlist-title">プレイリスト</span>
-                <button class="btn-action" id="btnFilterFavorite" onclick="toggleFavoriteFilter()" title="お気に入りのみ表示">
-                    <img src="image/hart.png" class="icon-img" id="filterFavoriteIcon" alt="Filter">
-                </button>
+                <button class="btn" id="btnFilterFavorite" onclick="toggleFavoriteFilter()" title="お気に入りだけ表示" aria-label="お気に入りだけ表示"><svg class="ico"><use href="#i-heart"/></svg></button>
             </div>
-            <div class="track-list" id="playlist">
-                </div>
+            <div class="panel">
+                <div class="track-list" id="playlist"></div>
+            </div>
         </div>
     </div>
 
     <div class="modal-overlay" id="infoModal" onclick="closeModal('infoModal')">
         <div class="modal-content" onclick="event.stopPropagation()">
-            <button class="modal-close" onclick="closeModal('infoModal')">×</button>
-            <img id="modalTrackCover" src="" style="width: 100%; border-radius: 10px; margin-bottom: 15px; display: none;">
             <h2 class="modal-title" id="modalTrackTitle">楽曲名</h2>
-            <p style="margin-bottom: 15px; color: var(--accent-pink);" id="modalTrackArtist">アーティスト名</p>
-            <div style="background: rgba(0,0,0,0.3); padding: 15px; border-radius: 8px; font-size: 1rem; line-height: 1.8; white-space: pre-wrap;" id="modalTrackDesc">
-                楽曲の説明がここに入ります。
-            </div>
-            <div class="dl-buttons">
-                <button class="dl-btn" id="ui-btn-score" onclick="showToast(document.getElementById('langSelect').value === 'en' ? 'Score data is being prepared!' : '楽譜データは現在準備中です！')">楽譜を見る</button>
-                <button class="dl-btn" id="ui-btn-midi" onclick="showToast(document.getElementById('langSelect').value === 'en' ? 'MIDI data is being prepared!' : 'MIDIデータは現在準備中です！')">MIDI DL</button>
+            <button class="modal-close" onclick="closeModal('infoModal')" aria-label="閉じる">×</button>
+            <div class="modal-body">
+                <img id="modalTrackCover" class="modal-cover" src="" alt="">
+                <p style="margin-bottom: 10px; color: var(--sub);" id="modalTrackArtist">アーティスト名</p>
+                <div class="note-box" id="modalTrackDesc">楽曲の説明がここに入ります。</div>
+                <div class="dl-buttons">
+                    <button class="dl-btn" id="ui-btn-score" onclick="showToast(document.getElementById('langSelect').value === 'en' ? 'Score data is being prepared!' : '楽譜データは現在準備中です！')">楽譜を見る</button>
+                    <button class="dl-btn" id="ui-btn-midi" onclick="showToast(document.getElementById('langSelect').value === 'en' ? 'MIDI data is being prepared!' : 'MIDIデータは現在準備中です！')">MIDI DL</button>
+                </div>
             </div>
         </div>
     </div>
 
     <div class="modal-overlay" id="downloadModal" onclick="closeModal('downloadModal')">
         <div class="modal-content" onclick="event.stopPropagation()">
-            <button class="modal-close" onclick="closeModal('downloadModal')">×</button>
             <h2 class="modal-title" id="ui-download-title">楽曲のダウンロード</h2>
-            <div style="background: rgba(0,0,0,0.3); padding: 15px; border-radius: 8px; font-size: 1rem; line-height: 1.8; margin-bottom: 20px;" id="ui-download-desc">
-                この曲を端末にダウンロードしますか？（オフラインで視聴可能になる代わりにアプリの容量は重くなります。）
-            </div>
-            <div class="dl-buttons" style="margin-top: 0;">
-                <button class="dl-btn" id="ui-download-execute-btn" onclick="executeDownload()">ダウンロード</button>
+            <button class="modal-close" onclick="closeModal('downloadModal')" aria-label="閉じる">×</button>
+            <div class="modal-body">
+                <div class="note-box" id="ui-download-desc">この曲を端末にダウンロードしますか？（オフラインで視聴可能になる代わりにアプリの容量は重くなります。）</div>
+                <div class="dl-buttons">
+                    <button class="dl-btn strong" id="ui-download-execute-btn" onclick="executeDownload()">ダウンロード</button>
+                </div>
             </div>
         </div>
     </div>
 
     <div class="modal-overlay" id="imagePreloadModal" onclick="closeModal('imagePreloadModal')">
         <div class="modal-content" onclick="event.stopPropagation()">
-            <button class="modal-close" onclick="closeModal('imagePreloadModal')">×</button>
             <h2 class="modal-title" id="ui-image-download-title">追加データのダウンロード</h2>
-            <div style="background: rgba(0,0,0,0.3); padding: 20px; border-radius: 8px; font-size: 1.05rem; line-height: 1.8; margin-bottom: 20px;" id="ui-image-download-desc">
-                アプリを快適に利用するため、高画質なカバー画像データのダウンロードを行いますか？（オフラインでもすぐに美しい画像が表示されるようになります。）<br><br>
-                <span style="color: var(--accent-orange); font-weight: bold;">追加容量: 約 <span id="preloadImageSize">0</span> MB</span>
-            </div>
-            <div class="dl-buttons" style="margin-top: 0;">
-                <button class="dl-btn" onclick="executeImagePreload()">ダウンロード</button>
-                <button class="dl-btn" style="background: rgba(255,255,255,0.05);" onclick="closeModal('imagePreloadModal')">後でする</button>
+            <button class="modal-close" onclick="closeModal('imagePreloadModal')" aria-label="閉じる">×</button>
+            <div class="modal-body">
+                <div class="note-box" id="ui-image-download-desc">アプリを快適に利用するため、高画質なカバー画像データのダウンロードを行いますか？（オフラインでもすぐに美しい画像が表示されるようになります。）<br><br><span style="color: var(--accent);">追加容量: 約 <span id="preloadImageSize">0</span> MB</span></div>
+                <div class="dl-buttons">
+                    <button class="dl-btn strong" onclick="executeImagePreload()">ダウンロード</button>
+                    <button class="dl-btn" onclick="closeModal('imagePreloadModal')">後でする</button>
+                </div>
             </div>
         </div>
     </div>
 
     <div class="modal-overlay" id="settingsModal" onclick="closeModal('settingsModal')">
         <div class="modal-content" onclick="event.stopPropagation()">
-            <button class="modal-close" onclick="closeModal('settingsModal')">×</button>
             <h2 class="modal-title" id="ui-modal-settings">設定</h2>
-            
-            <div class="settings-row">
-                <span id="ui-settings-lang-label">言語 (Language)</span>
-                <select id="langSelect" style="padding: 8px; border-radius: 5px; cursor:pointer;" onchange="changeLang()">
-                    <option value="ja">日本語</option>
-                    <option value="en">English</option>
-                </select>
-            </div>
-
-            <div class="settings-row">
-                <span id="ui-settings-bg-label">バックグラウンド再生</span>
-                <select id="bgPlaySelect" style="padding: 8px; border-radius: 5px; cursor:pointer;" onchange="changeBackgroundPlay()">
-                    <option value="on">ON</option>
-                    <option value="off">OFF</option>
-                </select>
-            </div>
-
-            <div class="settings-row">
-                <span id="ui-settings-char-label">キャラクター</span>
-                <select id="charSelect" style="padding: 8px; border-radius: 5px; cursor:pointer;" onchange="changeCharacter()">
-                    <option value="random" id="ui-char-random">ランダム</option>
-                    <option value="komiya" id="ui-char-komiya">こみや</option>
-                    <option value="shioya" id="ui-char-shioya">しおや</option>
-                    <option value="machida" id="ui-char-machida">町田</option>
-                </select>
+            <button class="modal-close" onclick="closeModal('settingsModal')" aria-label="閉じる">×</button>
+            <div class="modal-body">
+                <div class="settings-row">
+                    <span id="ui-settings-mode-label">画面の色</span>
+                    <select id="modeSelect" class="sel" onchange="changeMode()">
+                        <option value="auto" id="ui-mode-auto">端末に合わせる</option>
+                        <option value="light" id="ui-mode-light">ライト</option>
+                        <option value="dark" id="ui-mode-dark">ダーク</option>
+                    </select>
+                </div>
+                <div class="settings-row">
+                    <span id="ui-settings-text-label">文字の大きさ</span>
+                    <select id="textSelect" class="sel" onchange="changeTextSize()">
+                        <option value="m" id="ui-text-m">標準</option>
+                        <option value="l" id="ui-text-l">大</option>
+                        <option value="xl" id="ui-text-xl">特大</option>
+                    </select>
+                </div>
+                <div class="settings-row">
+                    <span id="ui-settings-lang-label">言語 (Language)</span>
+                    <select id="langSelect" class="sel" onchange="changeLang()">
+                        <option value="ja">日本語</option>
+                        <option value="en">English</option>
+                    </select>
+                </div>
+                <div class="settings-row">
+                    <span id="ui-settings-bg-label">バックグラウンド再生</span>
+                    <select id="bgPlaySelect" class="sel" onchange="changeBackgroundPlay()">
+                        <option value="on">ON</option>
+                        <option value="off">OFF</option>
+                    </select>
+                </div>
+                <div class="settings-row">
+                    <span id="ui-settings-char-label">キャラクター</span>
+                    <select id="charSelect" class="sel" onchange="changeCharacter()">
+                        <option value="random" id="ui-char-random">ランダム</option>
+                        <option value="komiya" id="ui-char-komiya">こみや</option>
+                        <option value="shioya" id="ui-char-shioya">しおや</option>
+                        <option value="machida" id="ui-char-machida">町田</option>
+                    </select>
+                </div>
             </div>
         </div>
     </div>
 
     <div class="modal-overlay" id="helpModal" onclick="closeModal('helpModal')">
         <div class="modal-content" onclick="event.stopPropagation()">
-            <button class="modal-close" onclick="closeModal('helpModal')">×</button>
             <h2 class="modal-title" id="ui-modal-help">ヘルプ・使い方</h2>
-            <ul id="helpList" style="list-style-position: inside; line-height: 2; color: var(--text-main); font-size: 1.05rem;">
-                <li><strong>再生/一時停止:</strong><img src="image/play.png" class="inline-icon"><img src="image/stop.png" class="inline-icon">中央のボタン。</li>
-                <li><strong>シャッフル:</strong><img src="image/shuffle.png" class="inline-icon">曲順をランダムに。</li>
-                <li><strong>ループ:</strong><img src="image/loop.png" class="inline-icon">「オフ → 全曲 → 1曲」切り替え。</li>
-                <li><strong>お気に入り:</strong><img src="image/hart.png" class="inline-icon"><img src="image/like.png" class="inline-icon">お気に入り登録。</li>
-                <li><strong>ダウンロード:</strong><img src="image/download.png" class="inline-icon">端末に保存しオフライン再生可能に。</li>
-                <li id="ui-help-gold"><strong>ゴールド:</strong>ログインすると60秒視聴ごとに60G獲得できます。Gを集めて着せ替え機能をお楽しみください。（バックグラウンド再生は対象外です。一日の上限は１時間です。）</li>
-            </ul>
+            <button class="modal-close" onclick="closeModal('helpModal')" aria-label="閉じる">×</button>
+            <div class="modal-body">
+                <ul id="helpList" class="help-list"></ul>
+            </div>
         </div>
     </div>
 
     <div class="toast-container" id="toastContainer"></div>
     <div class="modal-overlay" id="noticeModal" onclick="closeNoticeModal()">
         <div class="modal-content" onclick="event.stopPropagation()">
-            <button class="modal-close" onclick="closeNoticeModal()">×</button>
             <h2 class="modal-title" id="ui-notice-title">お知らせ</h2>
-            
-            <div id="ui-notice-desc" style="background: rgba(0,0,0,0.3); padding: 20px; border-radius: 8px; font-size: 1.05rem; line-height: 1.8;">
-                一部の環境ではアプリ内の音量調整機能が使えない場合があります。その際は端末の音量ボタンで調整してください。<br><br>楽譜・MIDIデータのダウンロード機能は現在準備中です。順次配信予定です。
-            </div>
-            
-            <div style="margin-top: 15px; text-align: left; font-size: 0.9rem; color: var(--text-main);">
-                <label style="cursor: pointer; display: flex; align-items: center; gap: 8px;">
-                    <input type="checkbox" id="stopNoticeToday" style="width: 18px; height: 18px; cursor: pointer;">
+            <button class="modal-close" onclick="closeNoticeModal()" aria-label="閉じる">×</button>
+            <div class="modal-body">
+                <div class="note-box" id="ui-notice-desc">一部の環境ではアプリ内の音量調整機能が使えない場合があります。その際は端末の音量ボタンで調整してください。<br><br>楽譜・MIDIデータのダウンロード機能は現在準備中です。順次配信予定です。</div>
+                <label style="cursor: pointer; display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 0.9rem;">
+                    <input type="checkbox" id="stopNoticeToday" style="width: 18px; height: 18px;">
                     <span id="ui-stop-notice-label">今日はもう表示しない</span>
                 </label>
-            </div>
-
-            <div style="margin-top: 20px; text-align: center;">
-                <button class="dl-btn" onclick="closeNoticeModal()">OK</button>
+                <div class="dl-buttons">
+                    <button class="dl-btn strong" onclick="closeNoticeModal()">OK</button>
+                </div>
             </div>
         </div>
     </div>
@@ -438,15 +379,12 @@
         }
 
         const btnPlay = document.getElementById('btnPlay');
-        const playIcon = document.getElementById('playIcon'); 
         const btnPrev = document.getElementById('btnPrev');
         const btnNext = document.getElementById('btnNext');
         const btnShuffle = document.getElementById('btnShuffle');
         const btnLoop = document.getElementById('btnLoop');
         const btnMute = document.getElementById('btnMute');
-        const volumeIcon = document.getElementById('volumeIcon'); 
         const btnLike = document.getElementById('btnLike');
-        const likeIcon = document.getElementById('likeIcon'); 
         const visualizer = document.getElementById('visualizer');
         const nextUpDisplay = document.getElementById('nextUpDisplay');
         const progressBar = document.getElementById('progressBar');
@@ -460,48 +398,26 @@
         const artContainer = document.getElementById('artContainer');
         const playlistEl = document.getElementById('playlist');
 
-        const preloadImages = [
-            "image/mini_komiya_400px.png", "image/mini_machida_400px.png", "image/mini_shioya_400px.png",
-            "image/play.png", "image/stop.png", "image/hart.png", "image/hart2.png", "image/like.png",
-            "image/volume.png", "image/volume2.png", "image/mute.png", "image/mute2.png", "image/note.png", 
-            "image/info.png", "image/info2.png", "image/shuffle.png", "image/shuffle2.png", 
-            "image/loop.png", "image/loop2.png", "image/help.png", "image/help2.png", 
-            "image/setting.png", "image/setting2.png", "image/mypage.png", "image/mypage2.png",
-            "image/download.png", "image/download2.png"
-        ];
+        const preloadImages = ["image/mini_komiya_400px.png", "image/mini_machida_400px.png", "image/mini_shioya_400px.png"];
         preloadImages.forEach(src => { const img = new Image(); img.src = src; });
 
-        function getIconSuffix() {
-            return document.body.classList.contains('theme-premium-machida') ? '2' : '';
-        }
-
+        // ボタンの見た目（2026-12-19〜：アイコンは線の絵。選んでいる物は塗る＝ class "on"）
         function applyThemeIcons() {
-            const suffix = getIconSuffix();
-            document.getElementById('icon-help').src = `image/help${suffix}.png`;
-            document.getElementById('icon-setting').src = `image/setting${suffix}.png`;
-            document.getElementById('icon-mypage').src = `image/mypage${suffix}.png`;
-            document.getElementById('icon-info').src = `image/info${suffix}.png`;
-            document.getElementById('icon-download').src = `image/download${suffix}.png`;
-            document.getElementById('icon-shuffle').src = `image/shuffle${suffix}.png`;
-            document.getElementById('icon-loop').src = `image/loop${suffix}.png`;
-
-            if (!isFavoriteFilter) {
-                const filterIcon = document.getElementById('filterFavoriteIcon');
-                if (filterIcon) filterIcon.src = `image/hart${suffix}.png`;
-            }
-
-            if (!isLiked(currentIndex)) {
-                const likeIcn = document.getElementById('likeIcon');
-                if (likeIcn) likeIcn.src = `image/hart${suffix}.png`;
-            }
-
+            document.getElementById('btnFilterFavorite').classList.toggle('on', isFavoriteFilter);
+            btnLike.classList.toggle('on', trackData.length > 0 && isLiked(currentIndex));
             updateVolumeIcon();
         }
 
         function updateVolumeIcon() {
-            const suffix = getIconSuffix();
-            if (audio.muted || audio.volume === 0) volumeIcon.src = `image/mute${suffix}.png`;
-            else volumeIcon.src = `image/volume${suffix}.png`;
+            btnMute.classList.toggle('is-muted', audio.muted || audio.volume === 0);
+            setMeter(volumeSlider);
+        }
+
+        // 棒（進み具合・音量）の塗りの長さ
+        function setMeter(el) {
+            const min = Number(el.min) || 0, max = Number(el.max) || 1;
+            const pct = max > min ? ((Number(el.value) - min) / (max - min)) * 100 : 0;
+            el.style.setProperty('--pct', Math.max(0, Math.min(100, pct)) + '%');
         }
 
         function formatArtistText(artistText) {
@@ -600,18 +516,17 @@
                 item.className = `track-item ${index === currentIndex ? 'playing' : ''} ${downloaded ? 'downloaded' : ''} ${notPlayable ? 'not-playable' : ''}`;
                 item.onclick = notPlayable ? null : () => { playSpecificTrack(index); };
                 
-                const likeMark = isLiked(index) ? '<img src="image/like.png" style="width:16px; height:16px; margin-left:8px; flex-shrink:0; object-fit:contain;">' : '';
+                const likeMark = isLiked(index) ? '<span class="tag">♥</span>' : '';
+                const dlMark = downloaded ? `<span class="tag">${document.getElementById('langSelect').value === 'en' ? 'Saved' : '保存'}</span>` : '';
                 
                 item.innerHTML = `
-                    <img src="" class="track-item-img" id="playlist-img-${index}" alt="icon" style="display: none;">
+                    <span class="t-no">${index + 1}</span>
+                    <img src="" class="track-item-img" id="playlist-img-${index}" alt="" style="display: none;">
                     <div class="track-item-info">
-                        <div style="display: flex; align-items: center; margin-bottom: 2px;">
-                            <div class="track-item-title" style="margin-bottom: 0; flex-shrink: 1; min-width: 0;">${track.title}</div>
-                            ${likeMark}
-                        </div>
+                        <div class="track-item-title">${track.title}</div>
                         <div class="track-item-artist">${formatArtistText(track.artist)}</div>
                     </div>
-                    <img src="image/note.png" class="track-item-playing-icon" alt="note">
+                    ${likeMark}${dlMark}
                 `;
                 playlistEl.appendChild(item);
 
@@ -670,8 +585,9 @@
             currentTitle.textContent = track.title;
             currentArtist.textContent = formatArtistText(track.artist);
             updateCoverArt();
-            if (isLiked(index)) likeIcon.src = 'image/like.png';
-            else likeIcon.src = `image/hart${getIconSuffix()}.png`;
+            btnLike.classList.toggle('on', isLiked(index));
+            const nowIndexEl = document.getElementById('nowIndex');
+            if (nowIndexEl) nowIndexEl.textContent = `${index + 1} / ${trackData.length}`;
             
             try {
                 if (isDownloaded(index) && 'caches' in window) {
@@ -696,6 +612,7 @@
             audio.onloadedmetadata = () => {
                 updateDurationDisplay();
                 progressBar.max = audio.duration;
+                setMeter(progressBar);
             };
             renderPlaylist(); 
         }
@@ -752,30 +669,32 @@
             return validIndices[(currentPos + 1) % validIndices.length];
         }
 
+        function nextLabel() {
+            return document.getElementById('langSelect').value === 'en' ? 'Next: ' : 'つぎ：';
+        }
+
         function updateNextUpDisplay() {
             const validIndices = getValidIndices();
             if (validIndices.length === 0) {
-                nextUpDisplay.textContent = `Next: --`;
+                nextUpDisplay.innerHTML = `${nextLabel()}<b>--</b>`;
                 return;
             }
 
             // ✅ 追加: シャッフルがONの場合は「???」を表示して終了する
             if (isShuffle) {
-                nextUpDisplay.textContent = `Next: ???`;
+                nextUpDisplay.innerHTML = `${nextLabel()}<b>？（シャッフル）</b>`;
                 return;
             }
 
             const nextIdx = getNextIndex();
-            nextUpDisplay.textContent = `Next: ${trackData[nextIdx].title}`;
+            nextUpDisplay.innerHTML = `${nextLabel()}<b></b>`;
+            nextUpDisplay.querySelector('b').textContent = trackData[nextIdx].title;
         }
 
         function playAudio() {
             audio.play().then(() => {
                 isPlaying = true;
-                playIcon.src = 'image/stop.png';
-                playIcon.classList.remove('play-icon-img');
-                playIcon.classList.add('playing-icon-img');
-                artContainer.classList.add('playing-anim');
+                btnPlay.classList.add('is-playing');
                 visualizer.classList.add('active');
                 if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
             }).catch(e => {
@@ -787,10 +706,7 @@
         function pauseAudio() {
             audio.pause();
             isPlaying = false;
-            playIcon.src = 'image/play.png';
-            playIcon.classList.remove('playing-icon-img');
-            playIcon.classList.add('play-icon-img');
-            artContainer.classList.remove('playing-anim');
+            btnPlay.classList.remove('is-playing');
             visualizer.classList.remove('active');
             if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
         }
@@ -835,7 +751,7 @@
         btnPrev.addEventListener('click', prevTrack);
         btnShuffle.addEventListener('click', () => {
             isShuffle = !isShuffle;
-            btnShuffle.classList.toggle('active-mode', isShuffle);
+            btnShuffle.classList.toggle('on', isShuffle);
             updateNextUpDisplay();
             const lang = document.getElementById('langSelect').value;
             showToast(isShuffle ? (lang === 'en' ? "Shuffle: On" : "シャッフル: オン") : (lang === 'en' ? "Shuffle: Off" : "シャッフル: オフ"));
@@ -843,16 +759,18 @@
 
         btnLoop.addEventListener('click', () => {
             loopMode = (loopMode + 1) % 3;
-            btnLoop.classList.remove('active-mode', 'loop-one');
+            btnLoop.classList.toggle('on', loopMode !== 0);
+            document.getElementById('loopOneBadge').hidden = (loopMode !== 2);
             const lang = document.getElementById('langSelect').value;
             if (loopMode === 0) showToast(lang === 'en' ? "Loop: Off" : "ループ: オフ");
-            else if (loopMode === 1) { btnLoop.classList.add('active-mode'); showToast(lang === 'en' ? "Loop: All" : "ループ: 全曲"); }
-            else { btnLoop.classList.add('loop-one'); showToast(lang === 'en' ? "Loop: One" : "ループ: 1曲"); }
+            else if (loopMode === 1) { showToast(lang === 'en' ? "Loop: All" : "ループ: 全曲"); }
+            else { showToast(lang === 'en' ? "Loop: One" : "ループ: 1曲"); }
         });
 
         audio.addEventListener('timeupdate', () => {
             if (!isNaN(audio.duration)) {
                 progressBar.value = audio.currentTime;
+                setMeter(progressBar);
                 currentTimeEl.textContent = formatTime(audio.currentTime);
                 updateDurationDisplay();
             }
@@ -1024,7 +942,7 @@
             }
         }
 
-        progressBar.addEventListener('input', () => { audio.currentTime = progressBar.value; });
+        progressBar.addEventListener('input', () => { audio.currentTime = progressBar.value; setMeter(progressBar); });
         durationEl.addEventListener('click', () => { showRemainingTime = !showRemainingTime; updateDurationDisplay(); });
 
         function updateDurationDisplay() {
@@ -1058,13 +976,11 @@
             }
             
             isFavoriteFilter = !isFavoriteFilter;
-            const icon = document.getElementById('filterFavoriteIcon');
-            
+            document.getElementById('btnFilterFavorite').classList.toggle('on', isFavoriteFilter);
+
             if (isFavoriteFilter) {
-                icon.src = 'image/like.png';
                 showToast(lang === 'en' ? "Favorites only" : "お気に入りのみ表示します");
             } else {
-                icon.src = `image/hart${getIconSuffix()}.png`; 
                 showToast(lang === 'en' ? "All tracks" : "全曲を表示します");
             }
             
@@ -1080,11 +996,11 @@
             const lang = document.getElementById('langSelect').value;
             if (isLiked(currentIndex)) {
                 likedTracks.delete(trackKey(currentIndex));
-                likeIcon.src = `image/hart${getIconSuffix()}.png`; 
+                btnLike.classList.remove('on');
                 showToast(lang === 'en' ? "Removed from favorites" : "お気に入りから削除しました");
             } else {
                 likedTracks.add(trackKey(currentIndex));
-                likeIcon.src = 'image/like.png'; 
+                btnLike.classList.add('on');
                 showToast(lang === 'en' ? "Added to favorites!" : "お気に入りに登録しました！");
             }
             saveLikes();
@@ -1252,14 +1168,23 @@
                 document.getElementById('ui-stop-notice-label').textContent = "Don't show again today";
                 document.getElementById('ui-modal-help').textContent = "Help & Usage";
                 document.getElementById('helpList').innerHTML = `
-                    <li><strong>Play/Pause:</strong><img src="image/play.png" class="inline-icon"><img src="image/stop.png" class="inline-icon">Tap the big center button.</li>
-                    <li><strong>Shuffle:</strong><img src="image/shuffle${getIconSuffix()}.png" class="inline-icon">Randomize track order.</li>
-                    <li><strong>Loop:</strong><img src="image/loop${getIconSuffix()}.png" class="inline-icon">Toggle Off → All → One.</li>
-                    <li><strong>Like:</strong><img src="image/hart${getIconSuffix()}.png" class="inline-icon"><img src="image/like.png" class="inline-icon">Save track to favorites.</li>
-                    <li><strong>Download:</strong><img src="image/download${getIconSuffix()}.png" class="inline-icon">Save to device for offline play.</li>
-                    <li><strong>Track Info:</strong><img src="image/info${getIconSuffix()}.png" class="inline-icon">View details & DL menu.</li>
+                    <li><strong>Play / Pause:</strong> the big button in the middle.</li>
+                    <li><strong>Shuffle:</strong> plays tracks in random order.</li>
+                    <li><strong>Loop:</strong> Off → All → One (shown with "1").</li>
+                    <li><strong>Favorite (♥):</strong> add the track to your favorites. The ♥ next to the playlist shows favorites only.</li>
+                    <li><strong>Download:</strong> save the track for offline play ("Saved" in the list).</li>
+                    <li><strong>Track info (i):</strong> description of the track.</li>
                     <li><strong>Gold:</strong> Log in to earn 60G for every 60 seconds of listening. Collect G to enjoy customizing your experience! (Background playback excluded. Daily limit: 1 hour.)</li>
                 `;
+                document.getElementById('ui-settings-mode-label').textContent = "Screen color";
+                document.getElementById('ui-mode-auto').textContent = "Match device";
+                document.getElementById('ui-mode-light').textContent = "Light";
+                document.getElementById('ui-mode-dark').textContent = "Dark";
+                document.getElementById('ui-settings-text-label').textContent = "Text size";
+                document.getElementById('ui-text-m').textContent = "Standard";
+                document.getElementById('ui-text-l').textContent = "Large";
+                document.getElementById('ui-text-xl').textContent = "Extra large";
+                document.getElementById('ui-now-label').textContent = "Now playing";
                 
                 document.getElementById('ui-notice-title').textContent = "Notice";
                 document.getElementById('ui-notice-desc').innerHTML = "In some environments, the in-app volume adjustment may not work. Please use your device's volume buttons.<br><br>Score and MIDI download features are currently under preparation and will be released sequentially.";
@@ -1282,14 +1207,23 @@
                 document.getElementById('ui-stop-notice-label').textContent = "今日はもう表示しない";
                 document.getElementById('ui-modal-help').textContent = "ヘルプ・使い方";
                 document.getElementById('helpList').innerHTML = `
-                    <li><strong>再生/一時停止:</strong><img src="image/play.png" class="inline-icon"><img src="image/stop.png" class="inline-icon">中央のボタンをタップ。</li>
-                    <li><strong>シャッフル:</strong><img src="image/shuffle${getIconSuffix()}.png" class="inline-icon">ボタンで曲順をランダムに。</li>
-                    <li><strong>ループ:</strong><img src="image/loop${getIconSuffix()}.png" class="inline-icon">ボタンで「オフ → 全曲 → 1曲」切り替え。</li>
-                    <li><strong>お気に入り:</strong><img src="image/hart${getIconSuffix()}.png" class="inline-icon"><img src="image/like.png" class="inline-icon">ハートボタンで曲をお気に入り登録。</li>
-                    <li><strong>ダウンロード:</strong><img src="image/download${getIconSuffix()}.png" class="inline-icon">端末に保存しオフライン再生可能に。</li>
-                    <li><strong>楽曲情報:</strong><img src="image/info${getIconSuffix()}.png" class="inline-icon">インフォボタンから解説・DLメニューを表示。</li>
-                    <li><strong>ゴールド:</strong>ログインすると60秒視聴ごとに60G獲得できます。Gを集めて着せ替え機能をお楽しみください。（バックグラウンド再生は対象外です。一日の上限は１時間です。）</li>
+                    <li><strong>再生／一時停止：</strong>真ん中の大きなボタン。</li>
+                    <li><strong>シャッフル：</strong>曲順をランダムにします。</li>
+                    <li><strong>ループ：</strong>押すたびに「オフ → 全曲 → 1曲（1の印）」と切り替わります。</li>
+                    <li><strong>お気に入り（♥）：</strong>曲をお気に入りに登録します。プレイリストの横の ♥ で、お気に入りだけを表示できます。</li>
+                    <li><strong>ダウンロード：</strong>端末に保存し、電波のない所でも聴けるようにします（一覧に「保存」と出ます）。</li>
+                    <li><strong>楽曲情報（i）：</strong>曲の解説を表示します。</li>
+                    <li><strong>ゴールド：</strong>ログインすると60秒視聴ごとに60G獲得できます。Gを集めて着せ替え機能をお楽しみください。（バックグラウンド再生は対象外です。一日の上限は１時間です。）</li>
                 `;
+                document.getElementById('ui-settings-mode-label').textContent = "画面の色";
+                document.getElementById('ui-mode-auto').textContent = "端末に合わせる";
+                document.getElementById('ui-mode-light').textContent = "ライト";
+                document.getElementById('ui-mode-dark').textContent = "ダーク";
+                document.getElementById('ui-settings-text-label').textContent = "文字の大きさ";
+                document.getElementById('ui-text-m').textContent = "標準";
+                document.getElementById('ui-text-l').textContent = "大";
+                document.getElementById('ui-text-xl').textContent = "特大";
+                document.getElementById('ui-now-label').textContent = "再生中";
 
                 document.getElementById('ui-notice-title').textContent = "お知らせ";
                 document.getElementById('ui-notice-desc').innerHTML = "一部の環境ではアプリ内の音量調整機能が使えない場合があります。その際は端末の音量ボタンで調整してください。<br><br>楽譜・MIDIデータのダウンロード機能は現在準備中です。順次配信予定です。";
@@ -1315,23 +1249,30 @@
                     if (userDoc.exists) {
                         const data = userDoc.data();
                         if (data.currentMusicTheme) {
-                            document.body.className = data.currentMusicTheme;
-                            localStorage.setItem('shioyaMusic_theme', data.currentMusicTheme);
-                            applyThemeIcons(); 
+                            ShioyaTheme.setTheme(data.currentMusicTheme);
                         }
                     }
                 } catch (e) {
                     console.log("Firestore sync skipped (offline)");
-                    applyThemeIcons();
                 }
             }
         });
 
-        const savedLang = localStorage.getItem('shioyaMusic_lang');
-        if (savedLang) {
-            document.getElementById('langSelect').value = savedLang;
-            changeLang(true);
+        const savedLang = localStorage.getItem('shioyaMusic_lang') || 'ja';
+        document.getElementById('langSelect').value = savedLang;
+        changeLang(true);
+
+        // 画面の色・文字の大きさ（theme.js）
+        document.getElementById('modeSelect').value = ShioyaTheme.getMode();
+        document.getElementById('textSelect').value = ShioyaTheme.getText();
+        function changeMode() {
+            ShioyaTheme.setMode(document.getElementById('modeSelect').value);
         }
+        function changeTextSize() {
+            ShioyaTheme.setText(document.getElementById('textSelect').value);
+        }
+        setMeter(progressBar);
+        setMeter(volumeSlider);
 
         init();
     </script>
