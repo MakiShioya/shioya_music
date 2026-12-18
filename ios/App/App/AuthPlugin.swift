@@ -57,11 +57,19 @@ public class AuthPlugin: CAPPlugin, ASAuthorizationControllerDelegate, ASAuthori
             return
         }
         
+        // 退会のときに Apple の連携を解除（revoke）するための確認コード（5分だけ・1回だけ有効）
+        var authorizationCodeString = ""
+        if let codeData = appleIDCredential.authorizationCode,
+           let code = String(data: codeData, encoding: .utf8) {
+            authorizationCodeString = code
+        }
+
         // JS側に証明書と暗号を返す
         currentCall?.resolve([
             "status": "success",
             "idToken": idTokenString,
-            "rawNonce": nonce
+            "rawNonce": nonce,
+            "authorizationCode": authorizationCodeString
         ])
     }
     

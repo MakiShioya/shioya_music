@@ -332,15 +332,42 @@ function deleteUserAccount() {
         const user = auth.currentUser;
         if (!user) return;
 
-        // Firebase は「最近（約5分以内に）ログインした人」しかアカウントを消せない。
-        // 先に確かめて、古ければ何も消さずにログインし直してもらう（データだけ消えてアカウントが残るのを防ぐ）
-        const lastSignIn = Date.parse(user.metadata && user.metadata.lastSignInTime);
-        if (!lastSignIn || Date.now() - lastSignIn > 4 * 60 * 1000) {
-            safeConfirm("安全のため、退会の前にもう一度ログインしてください。\n今ログアウトしますか？\n（ログインし直したら、すぐに退会の手続きをしてください）", () => {
-                auth.signOut();
-                if (typeof closeModal === 'function') closeModal('accountSettingsModal');
-            });
-            return;
+        const isNative = window.Capacitor && window.Capacitor.isNativePlatform();
+        const usesApple = (user.providerData || []).some(p => p.providerId === 'apple.com');
+        let appleRevokeFailed = false;
+
+        if (usesApple && isNative && capPlugins.AuthPlugin) {
+            // Apple でサインインしている人（アプリ）：もう一度 Apple で確かめてもらい（これで「最近のログイン」にもなる）、
+            // その時の確認コードで Apple の連携を解除（revoke。Apple の審査の決まり）してから消す
+            let appleResult;
+            try {
+                appleResult = await capPlugins.AuthPlugin.signInWithApple();
+                const provider = new firebase.auth.OAuthProvider('apple.com');
+                const credential = provider.credential({ idToken: appleResult.idToken, rawNonce: appleResult.rawNonce });
+                await user.reauthenticateWithCredential(credential);
+            } catch (e) {
+                safeAlert("Apple での確認ができなかったため、退会を中止しました。\n（データは消えていません）");
+                return;
+            }
+            try {
+                const revoke = firebase.app().functions("asia-northeast1").httpsCallable('revokeAppleToken');
+                await revoke({ authorizationCode: appleResult.authorizationCode, clientId: 'com.shioyasoft.music' });
+            } catch (e) {
+                // 連携の解除に失敗しても、退会（アカウントとデータの削除）は続ける。最後の案内で手動の外し方を伝える
+                console.error("Apple の連携解除に失敗しました:", e);
+                appleRevokeFailed = true;
+            }
+        } else {
+            // Firebase は「最近（約5分以内に）ログインした人」しかアカウントを消せない。
+            // 先に確かめて、古ければ何も消さずにログインし直してもらう（データだけ消えてアカウントが残るのを防ぐ）
+            const lastSignIn = Date.parse(user.metadata && user.metadata.lastSignInTime);
+            if (!lastSignIn || Date.now() - lastSignIn > 4 * 60 * 1000) {
+                safeConfirm("安全のため、退会の前にもう一度ログインしてください。\n今ログアウトしますか？\n（ログインし直したら、すぐに退会の手続きをしてください）", () => {
+                    auth.signOut();
+                    if (typeof closeModal === 'function') closeModal('accountSettingsModal');
+                });
+                return;
+            }
         }
 
         const userRef = db.collection("users").doc(user.uid);
@@ -357,7 +384,10 @@ function deleteUserAccount() {
         try {
             await user.delete();
             if (typeof closeModal === 'function') closeModal('accountSettingsModal');
-            safeAlert("アカウントを削除しました。\nご利用ありがとうございました。", () => {
+            const appleNote = appleRevokeFailed
+                ? "\n\n※ Apple との連携は自動で外せませんでした。iPhone の「設定」→ 自分の名前 →「Apple でサインイン」から「Shioya Music」を外せます。"
+                : "";
+            safeAlert("アカウントを削除しました。\nご利用ありがとうございました。" + appleNote, () => {
                 closeAuthModal();
             });
         } catch (error) {
