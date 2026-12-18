@@ -5,8 +5,7 @@
 //   shioyaMusic_mode  : "auto"（端末の設定に合わせる・初め）／"light"／"dark"
 //   shioyaMusic_theme : 着せ替えテーマの ID（"theme-default" ＝いつもの色。ほかを着ている間はそちらが優先）
 //   shioyaMusic_text  : "m"（標準・初め）／"l"（大）／"xl"（特大）
-//   shioyaMusic_design: "new"（新しいデザイン・初め）／"classic"（2026-12-19 より前のデザイン）
-// <html> の data-mode・data-theme・data-text に入れ、style.css が色と大きさを変える。
+// <html> の data-mode・data-theme・data-text・data-design に入れ、style.css が色と大きさを変える。
 (function () {
     var root = document.documentElement;
     var mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
@@ -24,7 +23,9 @@
         root.setAttribute("data-mode", dark ? "dark" : "light");
         root.setAttribute("data-theme", get("shioyaMusic_theme", "theme-default"));
         root.setAttribute("data-text", get("shioyaMusic_text", "m"));
-        root.setAttribute("data-design", get("shioyaMusic_design", "new"));
+        // プレミアムのテーマ（¥300）だけは前のデザイン（2026-12-19 より前の見た目）で表示する（塩谷さんの決定）
+        var theme = get("shioyaMusic_theme", "theme-default");
+        root.setAttribute("data-design", theme.indexOf("theme-premium-") === 0 ? "classic" : "new");
         // ブラウザの上の帯の色（上の帯と同じ色）
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) {
@@ -38,8 +39,6 @@
         getMode: function () { return get("shioyaMusic_mode", "auto"); },
         getTheme: function () { return get("shioyaMusic_theme", "theme-default"); },
         getText: function () { return get("shioyaMusic_text", "m"); },
-        getDesign: function () { return get("shioyaMusic_design", "new"); },
-        setDesign: function (d) { set("shioyaMusic_design", d); apply(); },
         setMode: function (m) { set("shioyaMusic_mode", m); apply(); },
         setTheme: function (t) { set("shioyaMusic_theme", t || "theme-default"); apply(); },
         setText: function (t) { set("shioyaMusic_text", t); apply(); }

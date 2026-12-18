@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#290F0E">
     <title>しおやミュージック | Shioya Music</title>
-    <script src="js/theme.js?v=2026121902"></script>
+    <script src="js/theme.js?v=2026121903"></script>
     <link rel="preload" href="font/shioya-hand.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/style.css?v=2026121902">
+    <link rel="stylesheet" href="css/style.css?v=2026121903">
     <script src="https://cdn.apple-cloudkit.com/ck/2/cloudkit.js"></script>
 </head>
 <body>
@@ -157,13 +157,6 @@
             <h2 class="modal-title" id="ui-modal-settings">設定</h2>
             <button class="modal-close" onclick="closeModal('settingsModal')" aria-label="閉じる">×</button>
             <div class="modal-body">
-                <div class="settings-row">
-                    <span id="ui-settings-design-label">デザイン</span>
-                    <select id="designSelect" class="sel" onchange="changeDesign()">
-                        <option value="new" id="ui-design-new">新しいデザイン</option>
-                        <option value="classic" id="ui-design-classic">前のデザイン</option>
-                    </select>
-                </div>
                 <div class="settings-row">
                     <span id="ui-settings-mode-label">画面の色</span>
                     <select id="modeSelect" class="sel" onchange="changeMode()">
@@ -1184,9 +1177,6 @@
                     <li><strong>Gold:</strong> Log in to earn 60G for every 60 seconds of listening. Collect G to enjoy customizing your experience! (Background playback excluded. Daily limit: 1 hour.)</li>
                 `;
                 document.getElementById('ui-settings-mode-label').textContent = "Screen color";
-                document.getElementById('ui-settings-design-label').textContent = "Design";
-                document.getElementById('ui-design-new').textContent = "New";
-                document.getElementById('ui-design-classic').textContent = "Classic";
                 document.getElementById('ui-mode-auto').textContent = "Match device";
                 document.getElementById('ui-mode-light').textContent = "Light";
                 document.getElementById('ui-mode-dark').textContent = "Dark";
@@ -1226,9 +1216,6 @@
                     <li><strong>ゴールド：</strong>ログインすると60秒視聴ごとに60G獲得できます。Gを集めて着せ替え機能をお楽しみください。（バックグラウンド再生は対象外です。一日の上限は１時間です。）</li>
                 `;
                 document.getElementById('ui-settings-mode-label').textContent = "画面の色";
-                document.getElementById('ui-settings-design-label').textContent = "デザイン";
-                document.getElementById('ui-design-new').textContent = "新しいデザイン";
-                document.getElementById('ui-design-classic').textContent = "前のデザイン";
                 document.getElementById('ui-mode-auto').textContent = "端末に合わせる";
                 document.getElementById('ui-mode-light').textContent = "ライト";
                 document.getElementById('ui-mode-dark').textContent = "ダーク";
@@ -1276,10 +1263,6 @@
         changeLang(true);
 
         // 画面の色・文字の大きさ（theme.js）
-        document.getElementById('designSelect').value = ShioyaTheme.getDesign();
-        function changeDesign() {
-            ShioyaTheme.setDesign(document.getElementById('designSelect').value);
-        }
         document.getElementById('modeSelect').value = ShioyaTheme.getMode();
         document.getElementById('textSelect').value = ShioyaTheme.getText();
         function changeMode() {

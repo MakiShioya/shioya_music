@@ -5,8 +5,9 @@
  *   ページでは下の「役割の色」（--bg・--text など）だけを使う。前のデザインに寄せて、半透明の面・丸い絵（再生中は回る）・
  *   真ん中寄せの大きな再生画面・丸い再生ボタン（ほかのボタンは枠なしの絵）。
  *   ライト／ダーク（端末の設定。切り替えも可）と着せ替えテーマは theme.js が <html> の data-mode・data-theme に入れる。
- * ■ 前のデザイン（html[data-design="classic"]）
- *   2026-12-19 より前の見た目（こげ茶のグラデーション・オレンジとピンク）を、同じ HTML のまま再現する。設定の「デザイン」で選ぶ。
+ * ■ プレミアムのテーマ（¥300：こみや・しおや・はっぱ・町田）だけは前のデザイン（html[data-design="classic"]）
+ *   2026-12-19 より前の見た目（グラデーション・オレンジとピンク・光るふち）を、同じ HTML のまま再現する。
+ *   theme.js がプレミアムのテーマを着ているときだけ data-design="classic" にする（塩谷さんの決定）。
  *   塩谷さんが認めた例外として、19色の外の色を使う（このファイルの最後の節だけ）。
  */
 
@@ -122,55 +123,6 @@ html[data-theme="theme-midnight"] {
     --fill: var(--c6); --track: rgba(101, 85, 52, 0.4); --art-bg: rgba(87, 56, 102, 0.45);
     --toast-bg: var(--c1); --toast-text: var(--c16);
 }
-/* こみや（¥300）：黄色の地に緑 */
-html[data-theme="theme-premium-komiya"] {
-    --bg: var(--c4); --bg2: var(--c4); --text: var(--c2); --sub: var(--c15); --line: var(--c9);
-    --panel: rgba(126, 153, 99, 0.35); --panel-strong: rgba(126, 153, 99, 0.6); --panel-line: rgba(87, 102, 55, 0.5);
-    --ring: var(--c8); --artist: var(--c18); --title: var(--c2); --play-bg: var(--c8); --play-text: var(--c1);
-    --chip-bg: var(--c2); --chip-text: var(--c4); --band-bg: var(--c2); --band-text: var(--c4);
-    --modal-bg: var(--c4); --modal-head: var(--c3); --modal-head-text: var(--c2); --frame: var(--c2);
-    --accent: var(--c18); --link: var(--c11); --good: var(--c8);
-    --fill: var(--c8); --track: rgba(213, 203, 183, 0.5); --art-bg: rgba(213, 203, 183, 0.55);
-    --toast-bg: var(--c2); --toast-text: var(--c4);
-    --bg-image: url('../image/komiya.png');
-}
-/* しおや（¥300）：紫の地にオレンジ */
-html[data-theme="theme-premium-shioya"] {
-    --bg: var(--c10); --bg2: var(--c10); --text: var(--c1); --sub: var(--c13); --line: var(--c5);
-    --panel: rgba(189, 131, 17, 0.30); --panel-strong: rgba(189, 131, 17, 0.5); --panel-line: rgba(189, 131, 17, 0.55);
-    --ring: var(--c17); --artist: var(--c17); --title: var(--c17); --play-bg: var(--c17); --play-text: var(--c2);
-    --chip-bg: var(--c17); --chip-text: var(--c2); --band-bg: var(--c2); --band-text: var(--c17);
-    --modal-bg: var(--c10); --modal-head: var(--c17); --modal-head-text: var(--c2); --frame: var(--c13);
-    --accent: var(--c17); --link: var(--c4); --good: var(--c4);
-    --fill: var(--c17); --track: rgba(41, 15, 14, 0.4); --art-bg: rgba(135, 99, 153, 0.5);
-    --toast-bg: var(--c17); --toast-text: var(--c2);
-    --bg-image: url('../image/shioya.png');
-}
-/* はっぱ（¥300）：夜色の地に赤と金 */
-html[data-theme="theme-premium-happa"] {
-    --bg: var(--c16); --bg2: var(--c16); --text: var(--c1); --sub: var(--c13); --line: var(--c12);
-    --panel: rgba(155, 128, 48, 0.28); --panel-strong: rgba(155, 128, 48, 0.48); --panel-line: rgba(191, 167, 95, 0.5);
-    --ring: var(--c4); --artist: var(--c4); --title: var(--c4); --play-bg: var(--c4); --play-text: var(--c16);
-    --chip-bg: var(--c4); --chip-text: var(--c16); --band-bg: var(--c12); --band-text: var(--c1);
-    --modal-bg: var(--c16); --modal-head: var(--c12); --modal-head-text: var(--c1); --frame: var(--c9);
-    --accent: var(--c4); --link: var(--c4); --good: var(--c4);
-    --fill: var(--c4); --track: rgba(129, 39, 39, 0.5); --art-bg: rgba(129, 39, 39, 0.45);
-    --toast-bg: var(--c4); --toast-text: var(--c16);
-    --bg-image: url('../image/a_touka.png');
-}
-/* 町田（¥300）：紙色の地に緑と赤 */
-html[data-theme="theme-premium-machida"] {
-    --bg: var(--c1); --bg2: var(--c1); --text: var(--c2); --sub: var(--c15); --line: var(--c13);
-    --panel: rgba(126, 153, 99, 0.30); --panel-strong: rgba(126, 153, 99, 0.5); --panel-line: rgba(87, 102, 55, 0.45);
-    --ring: var(--c7); --artist: var(--c7); --title: var(--c8); --play-bg: var(--c7); --play-text: var(--c1);
-    --chip-bg: var(--c8); --chip-text: var(--c1); --band-bg: var(--c8); --band-text: var(--c1);
-    --modal-bg: var(--c1); --modal-head: var(--c3); --modal-head-text: var(--c2); --frame: var(--c8);
-    --accent: var(--c7); --link: var(--c11); --good: var(--c8);
-    --fill: var(--c7); --track: rgba(126, 153, 99, 0.35); --art-bg: rgba(126, 153, 99, 0.4);
-    --toast-bg: var(--c8); --toast-text: var(--c1);
-    --bg-image: url('../image/machida.png');
-}
-
 /* --- 文字の大きさ（標準・大・特大） --- */
 html { font-size: 100%; }
 html[data-text="l"] { font-size: 115%; }
@@ -427,7 +379,7 @@ input[type="range"].meter::-moz-range-thumb { width: 16px; height: 16px; border-
 }
 
 /* =====================================================================
- * 前のデザイン（2026-12-19 より前の見た目）。設定の「デザイン：前のデザイン」で html[data-design="classic"]。
+ * 前のデザイン（2026-12-19 より前の見た目）。プレミアムのテーマのときだけ html[data-design="classic"]（theme.js）。
  * 塩谷さんが認めた例外として、この節だけは19色の外の色を使う（前の style.css の値をそのまま使っている）。
  * ===================================================================== */
 html[data-design="classic"] {
@@ -444,14 +396,10 @@ html[data-design="classic"] {
     --overlay: rgba(0, 0, 0, 0.8);
     --bg-image-opacity: 1;
 }
-html[data-design="classic"][data-theme="theme-forest"] { --bg: #0a1a0a; --bg2: #152d15; --panel: rgba(21, 45, 21, 0.5); --modal-bg: #1f401f; }
-html[data-design="classic"][data-theme="theme-night"] { --bg: #0a0a1a; --bg2: #15152d; --panel: rgba(21, 21, 45, 0.5); --modal-bg: #1f1f40; }
-html[data-design="classic"][data-theme="theme-passion"] { --bg: #1a0505; --bg2: #2d0a0a; --panel: rgba(45, 10, 10, 0.5); --modal-bg: #400f0f; }
-html[data-design="classic"][data-theme="theme-midnight"] { --bg: #000000; --bg2: #1c1c1c; --panel: rgba(40, 40, 40, 0.6); --modal-bg: #333333; }
-html[data-design="classic"][data-theme="theme-premium-komiya"] { --bg: #ff9800; --bg2: #333333; --panel: rgba(139, 195, 74, 0.6); --modal-bg: #e65100; --title: #4a2c1b; }
-html[data-design="classic"][data-theme="theme-premium-shioya"] { --bg: #9c27b0; --bg2: #333333; --panel: rgba(255, 152, 0, 0.6); --modal-bg: #6a1b9a; }
-html[data-design="classic"][data-theme="theme-premium-happa"] { --bg: #000033; --bg2: #800000; --panel: rgba(184, 134, 11, 0.6); --modal-bg: #00004d; }
-html[data-design="classic"][data-theme="theme-premium-machida"] { --bg: #e0e0e0; --bg2: #8bc34a; --panel: rgba(255, 94, 58, 0.6); --modal-bg: #f5f5f5; --text: #222222; --sub: #555555; --title: #4a2c1b; --band-text: #222222; --chip-text: #222222; }
+html[data-design="classic"][data-theme="theme-premium-komiya"] { --bg-image: url('../image/komiya.png'); --bg: #ff9800; --bg2: #333333; --panel: rgba(139, 195, 74, 0.6); --modal-bg: #e65100; --title: #4a2c1b; }
+html[data-design="classic"][data-theme="theme-premium-shioya"] { --bg-image: url('../image/shioya.png'); --bg: #9c27b0; --bg2: #333333; --panel: rgba(255, 152, 0, 0.6); --modal-bg: #6a1b9a; }
+html[data-design="classic"][data-theme="theme-premium-happa"] { --bg-image: url('../image/a_touka.png'); --bg: #000033; --bg2: #800000; --panel: rgba(184, 134, 11, 0.6); --modal-bg: #00004d; }
+html[data-design="classic"][data-theme="theme-premium-machida"] { --bg-image: url('../image/machida.png'); --bg: #e0e0e0; --bg2: #8bc34a; --panel: rgba(255, 94, 58, 0.6); --modal-bg: #f5f5f5; --text: #222222; --sub: #555555; --title: #4a2c1b; --band-text: #222222; --chip-text: #222222; }
 
 html[data-design="classic"] header.top-bar { border-bottom: 1px solid var(--panel-line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 html[data-design="classic"] .top-bar .logo { color: var(--title); font-weight: bold; }

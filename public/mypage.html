@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#290F0E">
     <title id="ui-title">マイページ | Shioya Music</title>
-    <script src="js/theme.js?v=2026121902"></script>
+    <script src="js/theme.js?v=2026121903"></script>
     <link rel="preload" href="font/shioya-hand.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/style.css?v=2026121902">
+    <link rel="stylesheet" href="css/style.css?v=2026121903">
     <script>
         const savedTheme = localStorage.getItem('shioyaMusic_theme') || 'theme-default';
         const currentLang = localStorage.getItem('shioyaMusic_lang') || 'ja';
@@ -205,8 +205,8 @@
                     <div class="sw-body" style="background:${sw.bg}; color:${sw.text}">Aa<span class="sw-strip" style="background:${sw.ribbon}"></span></div>`;
         }
         function swatchHtml(item) {
-            // 前のデザイン（設定の「デザイン」）のときは、昔の丸い色の見本（19色の外の色。塩谷さんが認めた例外）
-            if (document.documentElement.getAttribute('data-design') === 'classic' && item.classicColors) {
+            // プレミアムのテーマは前のデザインで出すので、昔の丸い色の見本（19色の外の色。塩谷さんが認めた例外）
+            if (item.rcPackageId && item.classicColors) {
                 return `<div class="color-circles">${item.classicColors.map(c => `<div class="circle" style="background:${c}"></div>`).join('')}</div>`;
             }
             if (item.sw2) {
