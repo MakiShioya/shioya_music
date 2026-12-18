@@ -289,10 +289,10 @@
         </div>
     </div>
 
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-functions.js"></script>
+    <script src="vendor/firebase-8.10.1/firebase-app.js"></script>
+    <script src="vendor/firebase-8.10.1/firebase-auth.js"></script>
+    <script src="vendor/firebase-8.10.1/firebase-firestore.js"></script>
+    <script src="vendor/firebase-8.10.1/firebase-functions.js"></script>
     <script src="js/config.js"></script>
     <script src="js/auth.js"></script>
 
@@ -348,16 +348,21 @@
         initLoadingScreen();
         // ==========================================
 
-        CloudKit.configure({
-            containers: [{
-                containerIdentifier: 'iCloud.com.shioyasoft.music',
-                apiTokenAuth: { apiToken: 'c716a2a24159fbdc52e1ce5e7a6c92ad97ddafee58ee1e1422e346e31ebc363e' },
-                environment: 'development'
-            }]
-        });
-
-        const container = CloudKit.getDefaultContainer();
-        const publicDatabase = container.publicCloudDatabase;
+        // CloudKit（曲の一覧）はネットから読み込む。電波がなくて読めなかった時は null のままにし、
+        // init() で保存しておいた曲リストに切り替える
+        let publicDatabase = null;
+        try {
+            CloudKit.configure({
+                containers: [{
+                    containerIdentifier: 'iCloud.com.shioyasoft.music',
+                    apiTokenAuth: { apiToken: 'c716a2a24159fbdc52e1ce5e7a6c92ad97ddafee58ee1e1422e346e31ebc363e' },
+                    environment: 'development'
+                }]
+            });
+            publicDatabase = CloudKit.getDefaultContainer().publicCloudDatabase;
+        } catch (e) {
+            console.warn("CloudKit を読み込めませんでした（オフライン）", e);
+        }
 
         let trackData = [];
         const audio = new Audio();
@@ -369,11 +374,66 @@
         
         let isFavoriteFilter = false;
 
-        const savedLikes = JSON.parse(localStorage.getItem('shioyaMusic_likes') || '[]');
-        const likedTracks = new Set(savedLikes);
+        // お気に入りは曲の recordName（CloudKit の記録の名前。曲を足したり並べ替えたりしても変わらない）で覚える。
+        // 以前は並び順の番号（shioyaMusic_likes）で覚えていたので、曲リストを読んだ時に migrateLegacyLikes で移し替える
+        const likedTracks = new Set(JSON.parse(localStorage.getItem('shioyaMusic_likes_v2') || '[]'));
 
-        const savedDownloads = JSON.parse(localStorage.getItem('shioyaMusic_downloads') || '[]');
-        const downloadedTracks = new Set(savedDownloads);
+        // ダウンロード済みの曲は、保存してある音声ファイル（キャッシュ）から作る。中身は音声ファイルの場所（URL の ? より前）。
+        // CloudKit の URL は問い合わせのたびに ? 以降が変わるが、? より前は同じファイルなら変わらない
+        let downloadedTracks = new Set();
+
+        function trackKey(index) {
+            const track = trackData[index];
+            return track ? (track.recordName || audioPath(track.file)) : null;
+        }
+        function isLiked(index) { return likedTracks.has(trackKey(index)); }
+        function likedCount() { return trackData.filter((_, i) => isLiked(i)).length; }
+        function saveLikes() { localStorage.setItem('shioyaMusic_likes_v2', JSON.stringify([...likedTracks])); }
+
+        function audioPath(url) {
+            if (!url) return '';
+            try {
+                const u = new URL(url);
+                return u.origin + u.pathname;
+            } catch (e) {
+                return url.split('?')[0];
+            }
+        }
+        function isDownloaded(index) {
+            const track = trackData[index];
+            return !!track && downloadedTracks.has(audioPath(track.file));
+        }
+
+        function migrateLegacyLikes() {
+            const legacy = JSON.parse(localStorage.getItem('shioyaMusic_likes') || 'null');
+            if (!legacy) return;
+            // 古い控えの曲リスト（recordName が無い）で起動した時は、次にオンラインで開いた時に移し替える
+            if (!trackData.every(t => t.recordName)) return;
+            legacy.forEach(i => { if (trackData[i]) likedTracks.add(trackData[i].recordName); });
+            saveLikes();
+            localStorage.removeItem('shioyaMusic_likes');
+        }
+
+        // 保存してある音声ファイルを調べて downloadedTracks を作り直す。
+        // cleanUp が true（ネットから最新の曲リストを読めた時）なら、もう一覧に無い曲・差し替え前の古いファイルを消す
+        async function refreshDownloadedTracks(cleanUp) {
+            if (!('caches' in window)) return;
+            try {
+                const cache = await caches.open('shioya-music-audio');
+                const requests = await cache.keys();
+                const currentPaths = new Set(trackData.map(t => audioPath(t.file)));
+                const found = new Set();
+                for (const req of requests) {
+                    const path = audioPath(req.url);
+                    if (currentPaths.has(path)) found.add(path);
+                    else if (cleanUp) await cache.delete(req);
+                }
+                downloadedTracks = found;
+                localStorage.removeItem('shioyaMusic_downloads'); // 以前の番号の記録は使わない
+            } catch (e) {
+                console.error("ダウンロード済みの曲の確認に失敗しました:", e);
+            }
+        }
 
         const btnPlay = document.getElementById('btnPlay');
         const playIcon = document.getElementById('playIcon'); 
@@ -428,7 +488,7 @@
                 if (filterIcon) filterIcon.src = `image/hart${suffix}.png`;
             }
 
-            if (!likedTracks.has(currentIndex)) {
+            if (!isLiked(currentIndex)) {
                 const likeIcn = document.getElementById('likeIcon');
                 if (likeIcn) likeIcn.src = `image/hart${suffix}.png`;
             }
@@ -463,7 +523,9 @@
             }
             
             applyThemeIcons();
+            let loadedFromNetwork = false;
             try {
+                if (!publicDatabase) throw new Error("CloudKit が使えません（オフライン）");
                 const query = { recordType: 'Song' };
                 const response = await publicDatabase.performQuery(query);
                 
@@ -471,6 +533,7 @@
                     let tempTrackData = response.records.map((record) => {
                         const fields = record.fields;
                         return {
+                            recordName: record.recordName,
                             title: fields.title.value,
                             artist: fields.artist.value,
                             file: fields.audio.value.downloadURL,
@@ -486,6 +549,7 @@
                     trackData = tempTrackData.map((track, index) => { track.id = index; return track; });
 
                     localStorage.setItem('shioyaMusic_trackList_cache', JSON.stringify(trackData));
+                    loadedFromNetwork = true;
                 }
             } catch (error) {
                 console.warn("⚠️ オフラインのためキャッシュから曲リストを読み込みます");
@@ -499,6 +563,8 @@
             }
 
             if (trackData.length > 0) {
+                migrateLegacyLikes();
+                await refreshDownloadedTracks(loadedFromNetwork);
                 renderPlaylist();
                 await loadTrack(currentIndex);
                 audio.volume = volumeSlider.value;
@@ -523,16 +589,16 @@
             const isOffline = !navigator.onLine;
 
             trackData.forEach((track, index) => {
-                if (isFavoriteFilter && !likedTracks.has(index)) return;
+                if (isFavoriteFilter && !isLiked(index)) return;
 
                 const item = document.createElement('div');
-                const isDownloaded = downloadedTracks.has(index);
-                const notPlayable = isOffline && !isDownloaded;
+                const downloaded = isDownloaded(index);
+                const notPlayable = isOffline && !downloaded;
                 
-                item.className = `track-item ${index === currentIndex ? 'playing' : ''} ${isDownloaded ? 'downloaded' : ''} ${notPlayable ? 'not-playable' : ''}`;
+                item.className = `track-item ${index === currentIndex ? 'playing' : ''} ${downloaded ? 'downloaded' : ''} ${notPlayable ? 'not-playable' : ''}`;
                 item.onclick = notPlayable ? null : () => { playSpecificTrack(index); };
                 
-                const likeMark = likedTracks.has(index) ? '<img src="image/like.png" style="width:16px; height:16px; margin-left:8px; flex-shrink:0; object-fit:contain;">' : '';
+                const likeMark = isLiked(index) ? '<img src="image/like.png" style="width:16px; height:16px; margin-left:8px; flex-shrink:0; object-fit:contain;">' : '';
                 
                 item.innerHTML = `
                     <img src="" class="track-item-img" id="playlist-img-${index}" alt="icon" style="display: none;">
@@ -602,13 +668,14 @@
             currentTitle.textContent = track.title;
             currentArtist.textContent = formatArtistText(track.artist);
             updateCoverArt();
-            if (likedTracks.has(index)) likeIcon.src = 'image/like.png';
+            if (isLiked(index)) likeIcon.src = 'image/like.png';
             else likeIcon.src = `image/hart${getIconSuffix()}.png`;
             
             try {
-                if (downloadedTracks.has(index) && 'caches' in window) {
+                if (isDownloaded(index) && 'caches' in window) {
                     const cache = await caches.open('shioya-music-audio');
-                    const response = await cache.match(track.file);
+                    // URL の ? 以降は毎回変わるので、無視して探す
+                    const response = await cache.match(track.file, { ignoreSearch: true });
                     if (response) {
                         const blob = await response.blob();
                         audio.src = URL.createObjectURL(blob);
@@ -623,6 +690,7 @@
             }
 
             updateNextUpDisplay();
+            updateMediaSession(track);
             audio.onloadedmetadata = () => {
                 updateDurationDisplay();
                 progressBar.max = audio.duration;
@@ -638,7 +706,7 @@
 
         function getValidIndices() {
             if (!isFavoriteFilter) return trackData.map((_, i) => i);
-            return trackData.map((_, i) => i).filter(i => likedTracks.has(i));
+            return trackData.map((_, i) => i).filter(i => isLiked(i));
         }
 
         async function nextTrack() {
@@ -707,6 +775,7 @@
                 playIcon.classList.add('playing-icon-img');
                 artContainer.classList.add('playing-anim');
                 visualizer.classList.add('active');
+                if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
             }).catch(e => {
                 const lang = document.getElementById('langSelect').value;
                 showToast(lang === 'en' ? "Playback blocked. Please tap the screen." : "再生をブロックしました。画面をタップしてください。");
@@ -721,6 +790,39 @@
             playIcon.classList.add('play-icon-img');
             artContainer.classList.remove('playing-anim');
             visualizer.classList.remove('active');
+            if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
+        }
+
+        // ロック画面・コントロールセンター・イヤホンのボタンに、曲名と操作を出す（Media Session）
+        function updateMediaSession(track) {
+            if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
+            try {
+                navigator.mediaSession.metadata = new MediaMetadata({
+                    title: track.title,
+                    artist: formatArtistText(track.artist),
+                    album: 'Shioya Music',
+                    artwork: [{ src: coverArt.src, sizes: '400x400', type: 'image/png' }]
+                });
+            } catch (e) {
+                console.warn("Media Session の設定に失敗しました:", e);
+            }
+        }
+
+        if ('mediaSession' in navigator) {
+            const mediaActions = {
+                play: () => playAudio(),
+                pause: () => pauseAudio(),
+                previoustrack: () => prevTrack(),
+                nexttrack: () => nextTrack(),
+                seekto: (details) => { if (typeof details.seekTime === 'number') audio.currentTime = details.seekTime; }
+            };
+            for (const [action, handler] of Object.entries(mediaActions)) {
+                try {
+                    navigator.mediaSession.setActionHandler(action, handler);
+                } catch (e) {
+                    // 対応していない操作は飛ばす
+                }
+            }
         }
 
         btnPlay.addEventListener('click', () => {
@@ -948,7 +1050,7 @@
         async function toggleFavoriteFilter() {
             const lang = document.getElementById('langSelect').value;
             
-            if (!isFavoriteFilter && likedTracks.size === 0) {
+            if (!isFavoriteFilter && likedCount() === 0) {
                 showToast(lang === 'en' ? "No favorite tracks" : "お気に入りの曲がありません");
                 return;
             }
@@ -967,25 +1069,25 @@
             renderPlaylist();
             updateNextUpDisplay();
             
-            if (isFavoriteFilter && !likedTracks.has(currentIndex)) {
+            if (isFavoriteFilter && !isLiked(currentIndex)) {
                 await nextTrack();
             }
         }
 
         function toggleLike() {
             const lang = document.getElementById('langSelect').value;
-            if (likedTracks.has(currentIndex)) {
-                likedTracks.delete(currentIndex);
+            if (isLiked(currentIndex)) {
+                likedTracks.delete(trackKey(currentIndex));
                 likeIcon.src = `image/hart${getIconSuffix()}.png`; 
                 showToast(lang === 'en' ? "Removed from favorites" : "お気に入りから削除しました");
             } else {
-                likedTracks.add(currentIndex);
+                likedTracks.add(trackKey(currentIndex));
                 likeIcon.src = 'image/like.png'; 
                 showToast(lang === 'en' ? "Added to favorites!" : "お気に入りに登録しました！");
             }
-            localStorage.setItem('shioyaMusic_likes', JSON.stringify([...likedTracks]));
+            saveLikes();
             
-            if (isFavoriteFilter && likedTracks.size === 0) {
+            if (isFavoriteFilter && likedCount() === 0) {
                 toggleFavoriteFilter();
             } else {
                 renderPlaylist(); 
@@ -996,12 +1098,12 @@
         function openDownloadModal() {
             if(trackData.length === 0) return;
             const lang = document.getElementById('langSelect').value;
-            const isDownloaded = downloadedTracks.has(currentIndex);
+            const isDownloadedNow = isDownloaded(currentIndex);
             const titleEl = document.getElementById('ui-download-title');
             const descEl = document.getElementById('ui-download-desc');
             const btnEl = document.getElementById('ui-download-execute-btn');
             
-            if(isDownloaded) {
+            if(isDownloadedNow) {
                 titleEl.textContent = lang === 'en' ? "Remove Download" : "ダウンロードの削除";
                 descEl.textContent = lang === 'en' ? "This track is saved. Do you want to remove it from your device?" : "この曲はすでに端末に保存されています。端末からデータを削除しますか？";
                 btnEl.textContent = lang === 'en' ? "Remove" : "削除する";
@@ -1031,9 +1133,7 @@
             try {
                 const cache = await caches.open('shioya-music-audio');
                 await cache.add(track.file);
-                
-                downloadedTracks.add(currentIndex);
-                localStorage.setItem('shioyaMusic_downloads', JSON.stringify([...downloadedTracks]));
+                downloadedTracks.add(audioPath(track.file));
                 
                 showToast("ダウンロードが完了しました！");
                 renderPlaylist();
@@ -1049,10 +1149,9 @@
             try {
                 if ('caches' in window) {
                     const cache = await caches.open('shioya-music-audio');
-                    await cache.delete(track.file);
+                    await cache.delete(track.file, { ignoreSearch: true });
                 }
-                downloadedTracks.delete(currentIndex);
-                localStorage.setItem('shioyaMusic_downloads', JSON.stringify([...downloadedTracks]));
+                downloadedTracks.delete(audioPath(track.file));
                 
                 showToast("端末からデータを削除しました");
                 renderPlaylist();
@@ -1126,7 +1225,7 @@
 
         function updatePlaylistTitle() {
             const lang = document.getElementById('langSelect').value;
-            const count = isFavoriteFilter ? likedTracks.size : trackData.length;
+            const count = isFavoriteFilter ? likedCount() : trackData.length;
             const suffixText = isFavoriteFilter ? " (Favorites)" : "";
             const jpText = isFavoriteFilter ? `プレイリスト (すきな ${count}曲)` : `プレイリスト (全${count}曲)`;
             document.getElementById('ui-playlist-title').textContent = lang === 'en' ? `Playlist${suffixText}` : jpText;
