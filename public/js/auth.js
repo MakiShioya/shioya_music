@@ -60,12 +60,19 @@ auth.onAuthStateChanged(async (user) => {
     revenueCatIdentityReady = (async () => {
         await revenueCatReady;
         const isNative = window.Capacitor && window.Capacitor.isNativePlatform();
-        if (user && isNative) {
-            try {
-                await window.Capacitor.Plugins.Purchases.logIn({ appUserID: user.uid });
-            } catch (e) {
-                console.error("RevenueCat logIn error:", e);
+        if (!isNative) return;
+        const Purchases = window.Capacitor.Plugins.Purchases;
+        try {
+            if (user) {
+                await Purchases.logIn({ appUserID: user.uid });
+            } else {
+                // ログアウトした時だけ RevenueCat も匿名の人に戻す。
+                // 初めから匿名の人に logOut を呼ぶとエラーになるので、匿名かどうかを先に確かめる
+                const { isAnonymous } = await Purchases.isAnonymous();
+                if (!isAnonymous) await Purchases.logOut();
             }
+        } catch (e) {
+            console.error("RevenueCat logIn/logOut error:", e);
         }
     })();
 
@@ -82,7 +89,7 @@ auth.onAuthStateChanged(async (user) => {
                 userGoldDisplay.innerText = data.gold;
             }
         }
-        if (!displayName) displayName = user.email.split("@")[0];
+        if (!displayName) displayName = (user.email || "").split("@")[0] || "ユーザー";
 
         if (authButtons) authButtons.style.display = "none";
         if (loggedInStatusArea) {
@@ -100,12 +107,6 @@ auth.onAuthStateChanged(async (user) => {
             loginProviderText.innerText = providerName;
         }
     } else {
-        const isNative = window.Capacitor && window.Capacitor.isNativePlatform();
-        if (isNative) {
-            const Purchases = window.Capacitor.Plugins.Purchases;
-            await Purchases.logOut();
-        }
-        
         if (authButtons) authButtons.style.display = "flex";
         if (loggedInStatusArea) loggedInStatusArea.style.display = "none";
     }
@@ -331,17 +332,47 @@ function deleteUserAccount() {
         const user = auth.currentUser;
         if (!user) return;
 
+        // Firebase は「最近（約5分以内に）ログインした人」しかアカウントを消せない。
+        // 先に確かめて、古ければ何も消さずにログインし直してもらう（データだけ消えてアカウントが残るのを防ぐ）
+        const lastSignIn = Date.parse(user.metadata && user.metadata.lastSignInTime);
+        if (!lastSignIn || Date.now() - lastSignIn > 4 * 60 * 1000) {
+            safeConfirm("安全のため、退会の前にもう一度ログインしてください。\n今ログアウトしますか？\n（ログインし直したら、すぐに退会の手続きをしてください）", () => {
+                auth.signOut();
+                if (typeof closeModal === 'function') closeModal('accountSettingsModal');
+            });
+            return;
+        }
+
+        const userRef = db.collection("users").doc(user.uid);
+        let backup = null;
         try {
-            await db.collection("users").doc(user.uid).delete();
+            const snap = await userRef.get();
+            backup = snap.exists ? snap.data() : null;
+            await userRef.delete();
+        } catch (error) {
+            safeAlert("アカウントの削除に失敗しました。\n通信の良い所でもう一度お試しください。");
+            return;
+        }
+
+        try {
             await user.delete();
+            if (typeof closeModal === 'function') closeModal('accountSettingsModal');
             safeAlert("アカウントを削除しました。\nご利用ありがとうございました。", () => {
                 closeAuthModal();
             });
         } catch (error) {
+            // アカウントを消せなかったので、消したデータを元に戻す
+            if (backup) {
+                try {
+                    await userRef.set(backup);
+                } catch (e) {
+                    console.error("データの復元に失敗しました:", e);
+                }
+            }
             if (error.code === 'auth/requires-recent-login') {
-                safeAlert("セキュリティ保護のため、一度ログアウトし、再度ログインし直してから実行してください。");
+                safeAlert("セキュリティ保護のため、一度ログアウトし、再度ログインし直してから実行してください。\n（データは消えていません）");
             } else {
-                safeAlert("アカウントの削除に失敗しました。");
+                safeAlert("アカウントの削除に失敗しました。\n（データは消えていません）");
             }
         }
     });

@@ -35,8 +35,6 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
-	<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-4686002256203931~3768628300</string>
 	<key>GIDClientID</key>
 	<string>400460108408-34jm219iob40279rgolqn6qt1g94bnd8.apps.googleusercontent.com</string>
 	<key>LSRequiresIPhoneOS</key>

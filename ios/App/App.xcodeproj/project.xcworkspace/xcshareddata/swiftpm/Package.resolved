@@ -1,5 +1,5 @@
 {
-  "originHash" : "d6b0bf934200a5a6a59bb356b33425cff4c1476ef554b9821c929c2cf34d93aa",
+  "originHash" : "0480b3bc86f736a67a1fae5821c7b9d63d7004c5708494eff45c668449430e4f",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -170,24 +170,6 @@
       "state" : {
         "revision" : "62a687627d75f77401887cbf6c1393ec8d7f21ec",
         "version" : "5.72.0"
-      }
-    },
-    {
-      "identity" : "swift-package-manager-google-mobile-ads",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/googleads/swift-package-manager-google-mobile-ads.git",
-      "state" : {
-        "revision" : "e2b1c31cdf11cb4b57b4e70ae4c313d4e48c444a",
-        "version" : "13.3.0"
-      }
-    },
-    {
-      "identity" : "swift-package-manager-google-user-messaging-platform",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git",
-      "state" : {
-        "revision" : "13b248eaa73b7826f0efb1bcf455e251d65ecb1b",
-        "version" : "3.1.0"
       }
     }
   ],

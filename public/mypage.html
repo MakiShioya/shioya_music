@@ -376,7 +376,14 @@
             if (user) {
                 await loadMusicShopData(user);
             } else {
+                // ログインしていない（ログアウトした直後を含む）：前の人の持ち物やゴールドを残さない
+                musicData.gold = 0;
+                musicData.ownedIcons = ['icon-default'];
+                musicData.ownedThemes = ['theme-default'];
+                musicData.currentIcon = 'icon-default';
                 musicData.currentTheme = localStorage.getItem('shioyaMusic_theme') || 'theme-default';
+                const goldEl = document.getElementById('userGoldDisplay');
+                if (goldEl) goldEl.innerText = '0';
                 renderShop();
             }
             updateSettingIcon();

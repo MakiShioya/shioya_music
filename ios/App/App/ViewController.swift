@@ -19,9 +19,6 @@ class ViewController: CAPBridgeViewController {
             bridge.registerPluginInstance(GoogleAuthPlugin())
             print("⚡️ GoogleAuthPlugin を登録しました")
             
-            bridge.registerPluginInstance(AdMobPlugin())
-            print("⚡️ AdMobPlugin を登録しました")
-
             bridge.registerPluginInstance(AppIconPlugin())
             print("⚡️ AppIconPlugin を登録しました")
         }
