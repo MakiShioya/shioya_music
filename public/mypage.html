@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#290F0E">
     <title id="ui-title">マイページ | Shioya Music</title>
-    <script src="js/theme.js?v=20261219"></script>
+    <script src="js/theme.js?v=2026121902"></script>
     <link rel="preload" href="font/shioya-hand.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/style.css?v=20261219">
+    <link rel="stylesheet" href="css/style.css?v=2026121902">
     <script>
         const savedTheme = localStorage.getItem('shioyaMusic_theme') || 'theme-default';
         const currentLang = localStorage.getItem('shioyaMusic_lang') || 'ja';
@@ -176,27 +176,27 @@
 
         // テーマの色見本（style.css の各テーマと同じ19色。sw＝地・文字・上の帯・面の帯）
         const NORMAL_THEMES = [
-            { id: 'theme-default', label: 'いつもの色', labelEn: 'Standard', price: 0,
+            { id: 'theme-default', classicColors: ['#2d180f', '#1a1514', '#432517'], label: 'いつもの色', labelEn: 'Standard', price: 0,
               sw: { bg: 'var(--c1)', text: 'var(--c2)', band: 'var(--c2)', ribbon: 'var(--c3)' },
               sw2: { bg: 'var(--c2)', text: 'var(--c1)', band: 'var(--c16)', ribbon: 'var(--c3)' } },
-            { id: 'theme-forest', label: '深い森', labelEn: 'Deep Forest', price: 10000,
+            { id: 'theme-forest', classicColors: ['#0a1a0a', '#152d15', '#1f401f'], label: '深い森', labelEn: 'Deep Forest', price: 10000,
               sw: { bg: 'var(--c8)', text: 'var(--c1)', band: 'var(--c2)', ribbon: 'var(--c4)' } },
-            { id: 'theme-night', label: '静かな夜', labelEn: 'Quiet Night', price: 10000,
+            { id: 'theme-night', classicColors: ['#0a0a1a', '#15152d', '#1f1f40'], label: '静かな夜', labelEn: 'Quiet Night', price: 10000,
               sw: { bg: 'var(--c11)', text: 'var(--c1)', band: 'var(--c2)', ribbon: 'var(--c13)' } },
-            { id: 'theme-passion', label: '情熱', labelEn: 'Passion', price: 10000,
+            { id: 'theme-passion', classicColors: ['#1a0505', '#2d0a0a', '#400f0f'], label: '情熱', labelEn: 'Passion', price: 10000,
               sw: { bg: 'var(--c12)', text: 'var(--c1)', band: 'var(--c2)', ribbon: 'var(--c17)' } },
-            { id: 'theme-midnight', label: '真夜中', labelEn: 'Midnight', price: 10000,
+            { id: 'theme-midnight', classicColors: ['#000000', '#1c1c1c', '#333333'], label: '真夜中', labelEn: 'Midnight', price: 10000,
               sw: { bg: 'var(--c16)', text: 'var(--c1)', band: 'var(--c10)', ribbon: 'var(--c5)' } }
         ];
 
         const PREMIUM_THEMES = [
-            { id: 'theme-premium-komiya', label: 'こみや', labelEn: 'Komiya', price: '¥300', rcPackageId: 'komiya', bgImage: 'image/komiya.png',
+            { id: 'theme-premium-komiya', classicColors: ['#ff9800', '#333333', '#8bc34a'], label: 'こみや', labelEn: 'Komiya', price: '¥300', rcPackageId: 'komiya', bgImage: 'image/komiya.png',
               sw: { bg: 'var(--c4)', text: 'var(--c2)', band: 'var(--c2)', ribbon: 'var(--c3)' } },
-            { id: 'theme-premium-shioya', label: 'しおや', labelEn: 'Shioya', price: '¥300', rcPackageId: 'shioya', bgImage: 'image/shioya.png',
+            { id: 'theme-premium-shioya', classicColors: ['#9c27b0', '#333333', '#ff9800'], label: 'しおや', labelEn: 'Shioya', price: '¥300', rcPackageId: 'shioya', bgImage: 'image/shioya.png',
               sw: { bg: 'var(--c10)', text: 'var(--c1)', band: 'var(--c2)', ribbon: 'var(--c17)' } },
-            { id: 'theme-premium-happa', label: 'はっぱ', labelEn: 'Happa', price: '¥300', rcPackageId: 'happa', bgImage: 'image/a_touka.png',
+            { id: 'theme-premium-happa', classicColors: ['#000033', '#800000', '#b8860b'], label: 'はっぱ', labelEn: 'Happa', price: '¥300', rcPackageId: 'happa', bgImage: 'image/a_touka.png',
               sw: { bg: 'var(--c16)', text: 'var(--c1)', band: 'var(--c12)', ribbon: 'var(--c12)' } },
-            { id: 'theme-premium-machida', label: '町田', labelEn: 'Machida', price: '¥300', rcPackageId: 'machida', bgImage: 'image/machida.png',
+            { id: 'theme-premium-machida', classicColors: ['#e0e0e0', '#8bc34a', '#ff5e3a'], label: '町田', labelEn: 'Machida', price: '¥300', rcPackageId: 'machida', bgImage: 'image/machida.png',
               sw: { bg: 'var(--c1)', text: 'var(--c2)', band: 'var(--c8)', ribbon: 'var(--c3)' } }
         ];
 
@@ -205,6 +205,10 @@
                     <div class="sw-body" style="background:${sw.bg}; color:${sw.text}">Aa<span class="sw-strip" style="background:${sw.ribbon}"></span></div>`;
         }
         function swatchHtml(item) {
+            // 前のデザイン（設定の「デザイン」）のときは、昔の丸い色の見本（19色の外の色。塩谷さんが認めた例外）
+            if (document.documentElement.getAttribute('data-design') === 'classic' && item.classicColors) {
+                return `<div class="color-circles">${item.classicColors.map(c => `<div class="circle" style="background:${c}"></div>`).join('')}</div>`;
+            }
             if (item.sw2) {
                 return `<div class="swatch split"><div>${swatchPart(item.sw)}</div><div>${swatchPart(item.sw2)}</div></div>`;
             }
