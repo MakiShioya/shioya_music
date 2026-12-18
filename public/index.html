@@ -355,8 +355,10 @@
             CloudKit.configure({
                 containers: [{
                     containerIdentifier: 'iCloud.com.shioyasoft.music',
-                    apiTokenAuth: { apiToken: 'c716a2a24159fbdc52e1ce5e7a6c92ad97ddafee58ee1e1422e346e31ebc363e' },
-                    environment: 'development'
+                    // 本番（production）の曲を読む。2026-12-19 に開発用から12曲を写して切り替えた。
+                    // 古いアプリは開発用を読み続けるので、開発用の曲も消さない・リセットしない
+                    apiTokenAuth: { apiToken: '4de74558c78ac556b80b548cb15555460c02be69842a415522bc88b44926ad46' },
+                    environment: 'production'
                 }]
             });
             publicDatabase = CloudKit.getDefaultContainer().publicCloudDatabase;
