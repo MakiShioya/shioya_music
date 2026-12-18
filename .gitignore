@@ -11,3 +11,5 @@ yarn-error.log*
 **/xcuserdata/
 **/UserInterfaceState.xcuserstate
 **/.DS_Store
+# Mac が自動で作るフォルダの表示設定
+.DS_Store
