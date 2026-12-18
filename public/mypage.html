@@ -365,7 +365,8 @@
                 const isAuth = !!auth.currentUser;
                 const currentId = (type === 'icon') ? musicData.currentIcon : musicData.currentTheme;
                 const ownedList = (type === 'icon') ? musicData.ownedIcons : musicData.ownedThemes;
-                const isOwned = ownedList.includes(item.id);
+                // 無料の物（いつもの色・デフォルトのアイコン）は、記録に無くても持っている扱い（買う物ではない）
+                const isOwned = ownedList.includes(item.id) || item.price === 0;
                 const isEquipped = currentId === item.id;
                 const itemName = currentLang === 'en' ? item.labelEn : item.label;
 
