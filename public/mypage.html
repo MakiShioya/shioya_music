@@ -239,6 +239,12 @@
             document.getElementById(`${mainTab}-${subTab}`).classList.add('active');
         }
 
+        // Android 版はアプリのアイコンを着替えられない（iPhone だけの仕組み）ので、アイコンの売り場を出さない。
+        // テーマだけになるので、「テーマカラー／アプリアイコン」の切り替えごと隠す（2026-12-19〜）
+        if (window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android') {
+            document.querySelectorAll('#tab-normal .sub-tab-nav, #tab-premium .sub-tab-nav').forEach(nav => { nav.style.display = 'none'; });
+        }
+
         auth.onAuthStateChanged(async (user) => {
             if (user) {
                 await loadMusicShopData(user);
@@ -332,7 +338,7 @@
             const isNative = window.Capacitor && window.Capacitor.isNativePlatform();
             if (!isNative) return;
             try {
-                await revenueCatReady;
+                if (!(await revenueCatReady)) return;
                 const offerings = await window.Capacitor.Plugins.Purchases.getOfferings();
                 const packages = (offerings.current && offerings.current.availablePackages) || [];
                 packages.forEach(p => {
@@ -451,7 +457,12 @@
     const isNative = window.Capacitor && window.Capacitor.isNativePlatform();
     
     if (!isNative) {
-        showToast(currentLang === 'en' ? "Purchases are only available in the iOS app." : "決済はiOSアプリ版からのみご利用いただけます。");
+        showToast(currentLang === 'en' ? "Purchases are only available in the app." : "決済はアプリ版からのみご利用いただけます。");
+        return;
+    }
+
+    if (!(await revenueCatReady)) {
+        showToast(currentLang === 'en' ? "Purchases are not available yet." : "ただいま購入の準備中です。");
         return;
     }
 
@@ -504,7 +515,12 @@
         async function restorePurchases() {
     const isNative = window.Capacitor && window.Capacitor.isNativePlatform();
     if (!isNative) {
-        showToast(currentLang === 'en' ? "Restore is only available in the iOS app." : "復元機能はiOSアプリ版でのみ利用可能です。");
+        showToast(currentLang === 'en' ? "Restore is only available in the app." : "復元機能はアプリ版でのみ利用可能です。");
+        return;
+    }
+
+    if (!(await revenueCatReady)) {
+        showToast(currentLang === 'en' ? "Restore is not available yet." : "ただいま購入の準備中です。");
         return;
     }
 

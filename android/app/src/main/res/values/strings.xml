@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Shioya Music</string>
+    <string name="title_activity_main">Shioya Music</string>
+    <string name="package_name">com.shioyasoft.music</string>
+    <string name="custom_url_scheme">com.shioyasoft.music</string>
+    <!-- Google でログイン：Firebase（shioya-shogi）の「Web クライアント」の ID。秘密ではない（アプリの中に入って配られる値） -->
+    <string name="google_web_client_id" translatable="false">400460108408-qco28at6ibkiru8qsui995c6n1lu2fiq.apps.googleusercontent.com</string>
+</resources>

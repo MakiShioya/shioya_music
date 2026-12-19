@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Shioya Music</title>
+<style>
+  /* しおやソフトの色（1番 白の代わり・2番 黒の代わり・3番 緑・8番 暗い緑） */
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+         background: #D5CBB7; color: #290F0E; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  .box { text-align: center; padding: 24px; }
+  p { line-height: 1.7; margin: 0 0 20px; }
+  a.btn { display: inline-block; padding: 14px 28px; background: #7E9963; color: #D5CBB7; text-decoration: none;
+          font-weight: bold; border: 3px solid #290F0E; border-radius: 10px; box-shadow: 0 4px 0 #576637; }
+</style>
+</head>
+<body>
+<div class="box">
+  <p id="msg">アプリに戻っています…</p>
+  <a class="btn" id="back" href="#">アプリに戻る</a>
+</div>
+<script>
+  // Android 版の「Apple でログイン」の戻り先（AuthPlugin.java）。
+  // Apple が # の後ろに付けた結果（code・id_token・state）を、そのままアプリに渡す。
+  // ここでは結果を読んだり保存したりしない。
+  (function () {
+    var target = 'com.shioyasoft.music://apple-callback#' + location.hash.replace(/^#/, '');
+    var back = document.getElementById('back');
+    back.href = target;
+    // 自動で戻れなかったとき（ブラウザが止めたとき）は、ボタンを押してもらう
+    setTimeout(function () {
+      document.getElementById('msg').textContent = '下のボタンを押して、アプリに戻ってください。';
+    }, 1500);
+    location.replace(target);
+  })();
+</script>
+</body>
+</html>

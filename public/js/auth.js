@@ -21,17 +21,25 @@ db.settings({
 });
 const auth = firebase.auth();
 
+// RevenueCat（App Store・Google Play の購入）を使える状態にする。使えるようになったら true を返す。
+// 鍵が空のまま configure を呼ぶと Android ではアプリが落ちるので、鍵が無いときは呼ばずに false を返す（2026-12-19〜）
 async function initRevenueCat() {
     const isNative = window.Capacitor && window.Capacitor.isNativePlatform();
-    if (isNative) {
-        try {
-            // ✅ ここで Purchases を定義します
-            const Purchases = window.Capacitor.Plugins.Purchases;
-            await Purchases.configure({ apiKey: SHIOYA_CONFIG.REVENUECAT_API_KEY });
-            console.log("✅ RevenueCat 初期化完了");
-        } catch (e) {
-            console.error("❌ RevenueCat 初期化エラー:", e);
-        }
+    if (!isNative) return false;
+    // RevenueCat の鍵は App Store 用（appl_）と Google Play 用（goog_）で違う
+    const isAndroid = window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android';
+    const apiKey = isAndroid ? SHIOYA_CONFIG.REVENUECAT_API_KEY_ANDROID : SHIOYA_CONFIG.REVENUECAT_API_KEY;
+    if (!apiKey) {
+        console.warn("RevenueCat の鍵が無いので、購入の機能を止めています");
+        return false;
+    }
+    try {
+        await window.Capacitor.Plugins.Purchases.configure({ apiKey: apiKey });
+        console.log("RevenueCat 初期化完了");
+        return true;
+    } catch (e) {
+        console.error("RevenueCat 初期化エラー:", e);
+        return false;
     }
 }
 const revenueCatReady = initRevenueCat();
@@ -58,9 +66,7 @@ auth.onAuthStateChanged(async (user) => {
     const userGoldDisplay = document.getElementById("userGoldDisplay");
 
     revenueCatIdentityReady = (async () => {
-        await revenueCatReady;
-        const isNative = window.Capacitor && window.Capacitor.isNativePlatform();
-        if (!isNative) return;
+        if (!(await revenueCatReady)) return;
         const Purchases = window.Capacitor.Plugins.Purchases;
         try {
             if (user) {
@@ -351,7 +357,8 @@ function deleteUserAccount() {
             }
             try {
                 const revoke = firebase.app().functions("asia-northeast1").httpsCallable('revokeAppleToken');
-                await revoke({ authorizationCode: appleResult.authorizationCode, clientId: 'com.shioyasoft.music' });
+                // iPhone はアプリのバンドル ID、Android は Web のログインの Services ID（AuthPlugin.java が返す）
+                await revoke({ authorizationCode: appleResult.authorizationCode, clientId: appleResult.clientId || 'com.shioyasoft.music' });
             } catch (e) {
                 // 連携の解除に失敗しても、退会（アカウントとデータの削除）は続ける。最後の案内で手動の外し方を伝える
                 console.error("Apple の連携解除に失敗しました:", e);
@@ -384,9 +391,10 @@ function deleteUserAccount() {
         try {
             await user.delete();
             if (typeof closeModal === 'function') closeModal('accountSettingsModal');
-            const appleNote = appleRevokeFailed
-                ? "\n\n※ Apple との連携は自動で外せませんでした。iPhone の「設定」→ 自分の名前 →「Apple でサインイン」から「Shioya Music」を外せます。"
-                : "";
+            const isAndroid = window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android';
+            const appleNote = !appleRevokeFailed ? "" : (isAndroid
+                ? "\n\n※ Apple との連携は自動で外せませんでした。account.apple.com の「サインインとセキュリティ」→「Apple でサインイン」から「Shioya Music」を外せます。"
+                : "\n\n※ Apple との連携は自動で外せませんでした。iPhone の「設定」→ 自分の名前 →「Apple でサインイン」から「Shioya Music」を外せます。");
             safeAlert("アカウントを削除しました。\nご利用ありがとうございました。" + appleNote, () => {
                 closeAuthModal();
             });
@@ -417,6 +425,7 @@ async function getActivePremiumThemeIds() {
     if (!isNative) return [];
 
     try {
+        if (!(await revenueCatReady)) return [];
         await revenueCatIdentityReady;
         const Purchases = window.Capacitor.Plugins.Purchases;
         const { customerInfo } = await Purchases.getCustomerInfo();

@@ -749,6 +749,7 @@
                 artContainer.classList.add('playing-anim');
                 visualizer.classList.add('active');
                 if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+                syncNativeControls();
             }).catch(e => {
                 playRequested = false;
                 const lang = document.getElementById('langSelect').value;
@@ -764,10 +765,13 @@
             artContainer.classList.remove('playing-anim');
             visualizer.classList.remove('active');
             if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
+            syncNativeControls();
         }
 
         // ロック画面・コントロールセンター・イヤホンのボタンに、曲名と操作を出す（Media Session）
         function updateMediaSession(track) {
+            nativeControlsTrack = track;
+            syncNativeControls();
             if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
             try {
                 navigator.mediaSession.metadata = new MediaMetadata({
@@ -781,14 +785,41 @@
             }
         }
 
+        // Android 版：WebView の Media Session は通知欄に出ないので、アプリの部品（MusicControlsPlugin.java）で
+        // 通知欄に曲名と操作ボタンを出す。これがあると、画面を閉じても音が止められない（2026-12-19〜）
+        const nativeMusicControls = (window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android'
+            && window.Capacitor.Plugins && window.Capacitor.Plugins.MusicControls) || null;
+        let nativeControlsTrack = null;
+        function syncNativeControls() {
+            if (!nativeMusicControls || !nativeControlsTrack) return;
+            nativeMusicControls.update({
+                title: nativeControlsTrack.title || '',
+                artist: formatArtistText(nativeControlsTrack.artist),
+                artwork: coverArt.getAttribute('src') || '',
+                playing: isPlaying,
+                position: audio.currentTime || 0,
+                duration: isFinite(audio.duration) ? audio.duration : 0
+            }).catch(e => console.warn("通知欄の更新に失敗しました:", e));
+        }
+
+        const mediaActions = {
+            play: () => playAudio(),
+            pause: () => pauseAudio(),
+            previoustrack: () => prevTrack(),
+            nexttrack: () => nextTrack(),
+            seekto: (details) => { if (typeof details.seekTime === 'number') audio.currentTime = details.seekTime; }
+        };
+        if (nativeMusicControls) {
+            nativeMusicControls.addListener('action', (data) => {
+                const handler = mediaActions[data.action];
+                if (handler) handler(data);
+            });
+            // 長さが分かったとき・飛ばしたときに、通知欄の再生位置を合わせる
+            audio.addEventListener('loadedmetadata', syncNativeControls);
+            audio.addEventListener('seeked', syncNativeControls);
+        }
+
         if ('mediaSession' in navigator) {
-            const mediaActions = {
-                play: () => playAudio(),
-                pause: () => pauseAudio(),
-                previoustrack: () => prevTrack(),
-                nexttrack: () => nextTrack(),
-                seekto: (details) => { if (typeof details.seekTime === 'number') audio.currentTime = details.seekTime; }
-            };
             for (const [action, handler] of Object.entries(mediaActions)) {
                 try {
                     navigator.mediaSession.setActionHandler(action, handler);
