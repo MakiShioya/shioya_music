@@ -206,6 +206,12 @@
             <button class="modal-close" onclick="closeModal('helpModal')" aria-label="閉じる">×</button>
             <div class="modal-body">
                 <ul id="helpList" class="help-list"></ul>
+                <!-- プライバシーポリシーなどへの入り口（Google Play・App Store の決まりで、アプリの中からも見られるようにする。2026-12-19〜） -->
+                <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 0.9rem;">
+                    <a id="ui-link-privacy" href="https://shioya-soft.com/privacy/" target="_blank" rel="noopener" style="color: var(--text);">プライバシーポリシー</a>
+                    <a id="ui-link-terms" href="https://shioya-soft.com/terms/" target="_blank" rel="noopener" style="color: var(--text);">利用規約</a>
+                    <a id="ui-link-support" href="https://shioya-soft.com/support/" target="_blank" rel="noopener" style="color: var(--text);">お問い合わせ</a>
+                </div>
             </div>
         </div>
     </div>
@@ -1263,6 +1269,9 @@
                 document.getElementById('ui-char-machida').textContent = "Machida";
                 document.getElementById('ui-stop-notice-label').textContent = "Don't show again today";
                 document.getElementById('ui-modal-help').textContent = "Help & Usage";
+                document.getElementById('ui-link-privacy').textContent = "Privacy Policy";
+                document.getElementById('ui-link-terms').textContent = "Terms of Use";
+                document.getElementById('ui-link-support').textContent = "Contact";
                 document.getElementById('helpList').innerHTML = `
                     <li><strong>Play / Pause:</strong> the big button in the middle.</li>
                     <li><strong>Shuffle:</strong> plays tracks in random order.</li>
@@ -1302,6 +1311,9 @@
                 document.getElementById('ui-char-machida').textContent = "町田";
                 document.getElementById('ui-stop-notice-label').textContent = "今日はもう表示しない";
                 document.getElementById('ui-modal-help').textContent = "ヘルプ・使い方";
+                document.getElementById('ui-link-privacy').textContent = "プライバシーポリシー";
+                document.getElementById('ui-link-terms').textContent = "利用規約";
+                document.getElementById('ui-link-support').textContent = "お問い合わせ";
                 document.getElementById('helpList').innerHTML = `
                     <li><strong>再生／一時停止：</strong>真ん中の大きなボタン。</li>
                     <li><strong>シャッフル：</strong>曲順をランダムにします。</li>

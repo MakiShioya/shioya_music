@@ -16,8 +16,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // 本番用の署名の鍵（アップロード鍵）。鍵は ~/.android/shioya-music-upload.jks、パスワードはキーチェーン。
+    // ファイルにパスワードを書かないよう、build-release.sh が環境変数で渡す（2026-12-19〜）
+    def uploadKeystore = System.getenv("SHIOYA_UPLOAD_KEYSTORE")
+    signingConfigs {
+        if (uploadKeystore) {
+            release {
+                storeFile file(uploadKeystore)
+                storePassword System.getenv("SHIOYA_UPLOAD_PASSWORD")
+                keyAlias "upload"
+                keyPassword System.getenv("SHIOYA_UPLOAD_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (uploadKeystore) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
