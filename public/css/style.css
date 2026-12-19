@@ -441,3 +441,7 @@ html[data-design="classic"] .gold-display { background: rgba(255, 152, 0, 0.1); 
 .series-head { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 4px 4px 0; }
 .series-head .series-title { flex: 1; font-size: 1.05rem; color: var(--title); }
 .series-head .series-play { min-height: 32px; font-size: 0.85rem; }
+/* 前のデザイン（プレミアムのテーマ）は下へ行くほど背景が暗くなるので、まとまりの見出しは曲名と同じ字の色に */
+html[data-design="classic"] .series-head .series-title { color: var(--text); font-weight: bold; }
+/* 町田は上の帯を暗くしたので、ロゴも帯の字の色に */
+html[data-design="classic"][data-theme="theme-premium-machida"] .top-bar .logo { color: var(--band-text); }
