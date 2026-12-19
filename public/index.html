@@ -642,6 +642,30 @@
             renderPlaylist(); 
         }
 
+        // iPhone（WebKit）は、画面に触ったその瞬間の操作の中でしか音を鳴らし始めさせない。
+        // 曲を選んでから鳴らすまでに曲の準備（await）を挟むとその瞬間が過ぎ、「再生をブロック」になる。
+        // そこで最初に画面に触ったとき、音を消して一度だけ再生→止めて、この audio に再生の許可を付けておく（2026-12-19〜）
+        let audioUnlocked = false;
+        function unlockAudio() {
+            if (audioUnlocked || isPlaying || playRequested) return;
+            audioUnlocked = true;
+            const srcAtUnlock = audio.src;
+            const wasMuted = audio.muted;
+            audio.muted = true;
+            const p = audio.play();
+            if (p && p.then) {
+                p.then(() => {
+                    // その間に別の曲を鳴らし始めていたら止めない
+                    if (audio.src === srcAtUnlock && !isPlaying && !playRequested) audio.pause();
+                    audio.muted = wasMuted;
+                }).catch(() => { audio.muted = wasMuted; audioUnlocked = false; });
+            } else {
+                audio.muted = wasMuted;
+            }
+        }
+        document.addEventListener('touchend', unlockAudio, { capture: true, passive: true });
+        document.addEventListener('click', unlockAudio, { capture: true });
+
         async function playSpecificTrack(index) {
             currentIndex = index;
             await loadTrack(currentIndex);
@@ -716,7 +740,9 @@
             nextUpDisplay.querySelector('b').textContent = trackData[nextIdx].title;
         }
 
+        let playRequested = false; // 再生を頼んだか（unlockAudio が、頼まれた再生を止めてしまわないように）
         function playAudio() {
+            playRequested = true;
             audio.play().then(() => {
                 isPlaying = true;
                 btnPlay.classList.add('is-playing');
@@ -724,12 +750,14 @@
                 visualizer.classList.add('active');
                 if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
             }).catch(e => {
+                playRequested = false;
                 const lang = document.getElementById('langSelect').value;
-                showToast(lang === 'en' ? "Playback blocked. Please tap the screen." : "再生をブロックしました。画面をタップしてください。");
+                showToast((lang === 'en' ? "Playback blocked. Please tap the screen." : "再生をブロックしました。画面をタップしてください。"));
             });
         }
 
         function pauseAudio() {
+            playRequested = false;
             audio.pause();
             isPlaying = false;
             btnPlay.classList.remove('is-playing');
@@ -769,6 +797,16 @@
                 }
             }
         }
+
+        // 曲のファイルが読めないとき（形式が合わない・通信が切れたなど）。play() の約束が返らないまま
+        // 止まって見えることがあるので、ここで再生の状態を戻して知らせる（2026-12-19〜）
+        audio.addEventListener('error', () => {
+            if (!audio.error || !audio.src) return;
+            playRequested = false;
+            if (isPlaying) pauseAudio();
+            const lang = document.getElementById('langSelect').value;
+            showToast(lang === 'en' ? "Couldn't load this song. Please try again later." : "この曲を読み込めませんでした。時間をおいて試してください。");
+        });
 
         btnPlay.addEventListener('click', () => {
             if (isPlaying) pauseAudio(); else playAudio();
