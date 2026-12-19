@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#290F0E">
     <title>しおやミュージック | Shioya Music</title>
-    <script src="js/theme.js?v=2026121903"></script>
+    <script src="js/theme.js?v=2026121904"></script>
     <link rel="preload" href="font/shioya-hand.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/style.css?v=2026121903">
+    <link rel="stylesheet" href="css/style.css?v=2026121904">
     <script src="https://cdn.apple-cloudkit.com/ck/2/cloudkit.js"></script>
 </head>
 <body>
@@ -499,13 +499,39 @@
             hideLoadingScreen();
         }
 
+        // 曲のまとまり（交響曲など）。CloudKit の order で決める：1〜99＝ふつうの曲、100〜199＝交響曲第1番（101＝第1楽章…）。
+        // まとまりを足すときはここに1行足し、曲は docs/tools/cloudkit_songs.py で order を決めて載せる（2026-12-19〜）
+        const SONG_SERIES = [
+            { from: 100, to: 199, ja: '交響曲第1番 ニ長調 作品15', en: 'Symphony No. 1 in D major, Op. 15' }
+        ];
+        function seriesOf(track) {
+            const o = Number(track && track.order) || 0;
+            return SONG_SERIES.find(sr => o >= sr.from && o <= sr.to) || null;
+        }
+
         function renderPlaylist() {
             updatePlaylistTitle(); 
             playlistEl.innerHTML = '';
             const isOffline = !navigator.onLine;
+            const lang = document.getElementById('langSelect').value;
+            let lastSeries = null;
 
             trackData.forEach((track, index) => {
                 if (isFavoriteFilter && !isLiked(index)) return;
+
+                // まとまりの最初の曲の前に見出し（「通して聴く」で最初の楽章から順に再生）
+                const sr = seriesOf(track);
+                if (sr && sr !== lastSeries) {
+                    const head = document.createElement('div');
+                    head.className = 'series-head';
+                    head.innerHTML = `<span class="series-title"></span><button class="btn series-play"></button>`;
+                    head.querySelector('.series-title').textContent = lang === 'en' ? sr.en : sr.ja;
+                    const playBtn = head.querySelector('.series-play');
+                    playBtn.textContent = lang === 'en' ? 'Play all' : '通して聴く';
+                    playBtn.onclick = (e) => { e.stopPropagation(); playSpecificTrack(index); };
+                    playlistEl.appendChild(head);
+                }
+                lastSeries = sr;
 
                 const item = document.createElement('div');
                 const downloaded = isDownloaded(index);
@@ -518,7 +544,7 @@
                 const dlMark = downloaded ? `<span class="tag">${document.getElementById('langSelect').value === 'en' ? 'Saved' : '保存'}</span>` : '';
                 
                 item.innerHTML = `
-                    <span class="t-no">${index + 1}</span>
+                    <span class="t-no">${sr ? (Number(track.order) - sr.from) : index + 1}</span>
                     <img src="" class="track-item-img" id="playlist-img-${index}" alt="" style="display: none;">
                     <div class="track-item-info">
                         <div class="track-item-title">${track.title}</div>

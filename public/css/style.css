@@ -437,3 +437,7 @@ html[data-design="classic"] .gold-display { background: rgba(255, 152, 0, 0.1); 
 /* 前のデザインのテーマの色見本（昔の丸い色） */
 .color-circles { display: flex; justify-content: center; gap: 8px; }
 .color-circles .circle { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.5); box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5); }
+/* 曲のまとまり（交響曲など）の見出し */
+.series-head { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 4px 4px 0; }
+.series-head .series-title { flex: 1; font-size: 1.05rem; color: var(--title); }
+.series-head .series-play { min-height: 32px; font-size: 0.85rem; }
