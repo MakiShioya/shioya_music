@@ -502,7 +502,8 @@
         // 曲のまとまり（交響曲など）。CloudKit の order で決める：1〜99＝ふつうの曲、100〜199＝交響曲第1番（101＝第1楽章…）。
         // まとまりを足すときはここに1行足し、曲は docs/tools/cloudkit_songs.py で order を決めて載せる（2026-12-19〜）
         const SONG_SERIES = [
-            { from: 100, to: 199, ja: '交響曲第1番 ニ長調 作品15', en: 'Symphony No. 1 in D major, Op. 15' }
+            // prefix：見出しの中では曲名から取って短く出す（「交響曲第1番 第1楽章」→「第1楽章」。塩谷さん）
+            { from: 100, to: 199, ja: '交響曲第1番 ニ長調 作品15', en: 'Symphony No. 1 in D major, Op. 15', prefix: '交響曲第1番 ' }
         ];
         function seriesOf(track) {
             const o = Number(track && track.order) || 0;
@@ -547,7 +548,7 @@
                     <span class="t-no">${sr ? (Number(track.order) - sr.from) : index + 1}</span>
                     <img src="" class="track-item-img" id="playlist-img-${index}" alt="" style="display: none;">
                     <div class="track-item-info">
-                        <div class="track-item-title">${track.title}</div>
+                        <div class="track-item-title">${(sr && sr.prefix && track.title.startsWith(sr.prefix)) ? track.title.slice(sr.prefix.length) : track.title}</div>
                         <div class="track-item-artist">${formatArtistText(track.artist)}</div>
                     </div>
                     ${likeMark}${dlMark}
