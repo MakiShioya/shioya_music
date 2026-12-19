@@ -458,3 +458,5 @@ img.hand-ico.title-note { width: 1.5rem; height: 1.5rem; }
 .btn.icon-btn.on img.hand-ico { filter: drop-shadow(0 0 6px var(--ring)); }
 html[data-design="classic"] .btn.icon-btn.on img.hand-ico { filter: drop-shadow(0 0 8px #e91e63) brightness(1.2); }
 #btnLike.on img.hand-ico { filter: none; }
+/* Sign in with Apple の Apple のマーク（Android・Windows には Apple のマークの文字が無いので絵で出す） */
+.apple-mark { width: 1em; height: 1em; vertical-align: -0.12em; margin-right: 0.35em; }
