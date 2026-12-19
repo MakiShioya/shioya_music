@@ -16,17 +16,28 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MusicControlsPlugin.class);
         super.onCreate(savedInstanceState);
 
-        // 「戻る」：前のページ（マイページ→トップなど）があれば戻る。トップの画面では、アプリを終わらせずに裏へ回す。
-        // そのまま終わらせると WebView ごと消えて、再生中の曲が止まってしまうため（2026-12-19〜）
+        // 「戻る」（2026-12-19〜）
+        // 1. 開いている画面（ヘルプ・設定・ログインなど）があれば、それを閉じる（theme.js の shioyaHandleBack）
+        // 2. なければ、前のページ（マイページ→トップなど）に戻る
+        // 3. トップの画面では、アプリを終わらせずに裏へ回す（終わらせると WebView ごと消えて、再生中の曲が止まるため）
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 WebView webView = getBridge() != null ? getBridge().getWebView() : null;
-                if (webView != null && webView.canGoBack()) {
-                    webView.goBack();
-                } else {
+                if (webView == null) {
                     moveTaskToBack(true);
+                    return;
                 }
+                webView.evaluateJavascript(
+                        "(window.shioyaHandleBack && window.shioyaHandleBack()) ? 'closed' : 'none'",
+                        result -> {
+                            if ("\"closed\"".equals(result)) return;
+                            if (webView.canGoBack()) {
+                                webView.goBack();
+                            } else {
+                                moveTaskToBack(true);
+                            }
+                        });
             }
         });
     }

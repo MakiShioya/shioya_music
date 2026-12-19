@@ -51,3 +51,13 @@
     }
     document.addEventListener("DOMContentLoaded", apply);
 })();
+
+// Android の「戻る」（MainActivity.java が呼ぶ）：開いている画面（.modal-overlay.show）があれば、
+// 一番上のものの背景を押したのと同じにして閉じ、true を返す。画面ごとの閉じる処理（お知らせの「今日はもう表示しない」など）がそのまま動く。
+// 何も開いていなければ false（ページを戻る・アプリを裏へ回すのは Android 側）（2026-12-19〜）
+window.shioyaHandleBack = function () {
+    var open = document.querySelectorAll(".modal-overlay.show");
+    if (!open.length) return false;
+    open[open.length - 1].click();
+    return true;
+};
