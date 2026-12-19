@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#290F0E">
     <title>しおやミュージック | Shioya Music</title>
-    <script src="js/theme.js?v=2026121907"></script>
+    <script src="js/theme.js?v=2026121908"></script>
     <link rel="preload" href="font/shioya-hand.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/style.css?v=2026121906">
+    <link rel="stylesheet" href="css/style.css?v=2026121908">
     <script src="https://cdn.apple-cloudkit.com/ck/2/cloudkit.js"></script>
 </head>
 <body>
@@ -38,9 +38,9 @@
 
     <header class="top-bar">
         <div class="logo">SHIOYA MUSIC</div>
-        <button class="top-sq" onclick="openModal('helpModal')" title="ヘルプ" aria-label="ヘルプ"><svg class="ico"><use href="#i-help"/></svg></button>
-        <button class="top-sq" onclick="openModal('settingsModal')" title="設定" aria-label="設定"><svg class="ico"><use href="#i-gear"/></svg></button>
-        <button class="top-sq" onclick="window.location.href='mypage.html'" title="マイページ" aria-label="マイページ"><svg class="ico"><use href="#i-user"/></svg></button>
+        <button class="top-sq" onclick="openModal('helpModal')" title="ヘルプ" aria-label="ヘルプ"><img class="ico hand-ico" data-icon="help" src="image/help.png" alt=""></button>
+        <button class="top-sq" onclick="openModal('settingsModal')" title="設定" aria-label="設定"><img class="ico hand-ico" data-icon="setting" src="image/setting.png" alt=""></button>
+        <button class="top-sq" onclick="window.location.href='mypage.html'" title="マイページ" aria-label="マイページ"><img class="ico hand-ico" data-icon="mypage" src="image/mypage.png" alt=""></button>
     </header>
 
     <div class="container">
@@ -52,14 +52,14 @@
 
             <div class="track-info-main">
                 <div class="title-wrapper">
-                    <svg class="ico title-note"><use href="#i-note"/></svg>
+                    <img class="ico hand-ico title-note" data-icon="note" src="image/note.png" alt="">
                     <span id="currentTitle">タイトル</span>
                 </div>
                 <div class="track-artist" id="currentArtist">アーティスト</div>
                 <div class="action-buttons">
-                    <button class="btn icon-btn" id="btnLike" title="お気に入り" aria-label="お気に入り" onclick="toggleLike()"><svg class="ico"><use href="#i-heart"/></svg></button>
-                    <button class="btn icon-btn" onclick="openTrackInfo()" title="楽曲情報" aria-label="楽曲情報"><svg class="ico"><use href="#i-info"/></svg></button>
-                    <button class="btn icon-btn" id="btnDownload" onclick="openDownloadModal()" title="ダウンロード" aria-label="ダウンロード"><svg class="ico"><use href="#i-download"/></svg></button>
+                    <button class="btn icon-btn" id="btnLike" title="お気に入り" aria-label="お気に入り" onclick="toggleLike()"><img class="ico hand-ico off-only" data-icon="hart" src="image/hart.png" alt=""><img class="ico hand-ico on-only" data-icon="like" src="image/like.png" alt=""></button>
+                    <button class="btn icon-btn" onclick="openTrackInfo()" title="楽曲情報" aria-label="楽曲情報"><img class="ico hand-ico" data-icon="info" src="image/info.png" alt=""></button>
+                    <button class="btn icon-btn" id="btnDownload" onclick="openDownloadModal()" title="ダウンロード" aria-label="ダウンロード"><img class="ico hand-ico" data-icon="download" src="image/download.png" alt=""></button>
                 </div>
             </div>
 
@@ -72,20 +72,20 @@
             </div>
 
             <div class="controls">
-                <button class="btn icon-btn" id="btnShuffle" title="シャッフル" aria-label="シャッフル"><svg class="ico"><use href="#i-shuffle"/></svg></button>
+                <button class="btn icon-btn" id="btnShuffle" title="シャッフル" aria-label="シャッフル"><img class="ico hand-ico" data-icon="shuffle" src="image/shuffle.png" alt=""></button>
                 <button class="btn icon-btn big" id="btnPrev" title="前の曲" aria-label="前の曲"><svg class="ico"><use href="#i-prev"/></svg></button>
                 <button class="btn-play" id="btnPlay" title="再生" aria-label="再生・一時停止">
-                    <svg class="ico solid ico-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>
-                    <svg class="ico solid ico-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+                    <img class="ico hand-ico ico-play" data-icon="play" src="image/play.png" alt="">
+                    <img class="ico hand-ico ico-pause" data-icon="stop" src="image/stop.png" alt="">
                 </button>
                 <button class="btn icon-btn big" id="btnNext" title="次の曲" aria-label="次の曲"><svg class="ico"><use href="#i-next"/></svg></button>
-                <button class="btn icon-btn" id="btnLoop" title="ループ" aria-label="ループ"><svg class="ico"><use href="#i-loop"/></svg><span class="badge-1" id="loopOneBadge" hidden>1</span></button>
+                <button class="btn icon-btn" id="btnLoop" title="ループ" aria-label="ループ"><img class="ico hand-ico" data-icon="loop" src="image/loop.png" alt=""><span class="badge-1" id="loopOneBadge" hidden>1</span></button>
             </div>
 
             <div class="extra-controls">
                 <button class="btn icon-btn" id="btnMute" title="消音" aria-label="消音">
-                    <svg class="ico ico-volume"><use href="#i-volume"/></svg>
-                    <svg class="ico ico-muted"><use href="#i-muted"/></svg>
+                    <img class="ico hand-ico ico-volume" data-icon="volume" src="image/volume.png" alt="">
+                    <img class="ico hand-ico ico-muted" data-icon="mute" src="image/mute.png" alt="">
                 </button>
                 <input type="range" class="meter" id="volumeSlider" min="0" max="1" step="0.05" value="0.8" aria-label="音量">
                 <select id="speedSelect" class="sel" title="再生速度" aria-label="再生速度">
@@ -103,7 +103,7 @@
         <div class="playlist-section">
             <div class="playlist-header">
                 <span class="playlist-title" id="ui-playlist-title">プレイリスト</span>
-                <button class="btn" id="btnFilterFavorite" onclick="toggleFavoriteFilter()" title="お気に入りだけ表示" aria-label="お気に入りだけ表示"><svg class="ico"><use href="#i-heart"/></svg></button>
+                <button class="btn" id="btnFilterFavorite" onclick="toggleFavoriteFilter()" title="お気に入りだけ表示" aria-label="お気に入りだけ表示"><img class="ico hand-ico off-only" data-icon="hart" src="image/hart.png" alt=""><img class="ico hand-ico on-only" data-icon="like" src="image/like.png" alt=""></button>
             </div>
             <div class="track-list" id="playlist"></div>
         </div>

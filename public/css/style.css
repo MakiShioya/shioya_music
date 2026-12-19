@@ -445,3 +445,16 @@ html[data-design="classic"] .gold-display { background: rgba(255, 152, 0, 0.1); 
 html[data-design="classic"] .series-head .series-title { color: var(--text); font-weight: bold; }
 /* 町田は上の帯を暗くしたので、ロゴも帯の字の色に */
 html[data-design="classic"][data-theme="theme-premium-machida"] .top-bar .logo { color: var(--band-text); }
+
+/* --- 塩谷さんの手書きのボタンの絵（2026-12-19 に戻した。色は描いたまま。選び方は theme.js） --- */
+img.hand-ico { width: 1.75rem; height: 1.75rem; object-fit: contain; }
+.btn.icon-btn.big img.hand-ico { width: 2rem; height: 2rem; }
+.btn-play img.hand-ico { width: 2.1rem; height: 2.1rem; }
+.top-sq img.hand-ico { width: 1.6rem; height: 1.6rem; }
+img.hand-ico.title-note { width: 1.5rem; height: 1.5rem; }
+.btn img.hand-ico.on-only, .btn.on img.hand-ico.off-only { display: none; }
+.btn.on img.hand-ico.on-only { display: inline-block; }
+/* オンのボタン（シャッフル・ループ）：絵の色は変えられないので、前のデザインと同じく光らせる（新しいデザインは下の点も） */
+.btn.icon-btn.on img.hand-ico { filter: drop-shadow(0 0 6px var(--ring)); }
+html[data-design="classic"] .btn.icon-btn.on img.hand-ico { filter: drop-shadow(0 0 8px #e91e63) brightness(1.2); }
+#btnLike.on img.hand-ico { filter: none; }

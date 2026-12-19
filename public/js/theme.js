@@ -61,3 +61,36 @@ window.shioyaHandleBack = function () {
     open[open.length - 1].click();
     return true;
 };
+
+// 塩谷さんの手書きのボタンの絵（image/*.png。2026-12-19 に戻した）。
+// どの絵も、クリーム色（暗い地用）と焦げ茶の「2」（明るい地用）の2つがある（like・note・play・stop は1つだけ）。
+// テーマごとに覚えさせず、ボタンの字の色（currentColor）が明るければクリーム色、暗ければ焦げ茶を選ぶ。
+// こうすると、ライト・ダーク・8つのテーマ・プレミアム（前のデザイン）のどれでも、地に合った方になる。
+(function () {
+    var HAS_DARK = { download: 1, hart: 1, help: 1, info: 1, loop: 1, mute: 1, mypage: 1, setting: 1, shuffle: 1, volume: 1 };
+    function isLight(color) {
+        var m = color && color.match(/[\d.]+/g);
+        if (!m || m.length < 3) return true;
+        var lum = (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) / 255;
+        return lum > 0.55;
+    }
+    function refresh() {
+        var imgs = document.querySelectorAll("img.hand-ico");
+        for (var i = 0; i < imgs.length; i++) {
+            var img = imgs[i];
+            var name = img.getAttribute("data-icon");
+            var host = img.parentElement || img;
+            var dark = HAS_DARK[name] && !isLight(getComputedStyle(host).color);
+            var src = "image/" + name + (dark ? "2" : "") + ".png";
+            if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+        }
+    }
+    window.shioyaRefreshHandIcons = refresh;
+    // 画面の色・テーマが変わったとき（theme.js が html の data-* を書き換える）に選び直す
+    if (window.MutationObserver) {
+        new MutationObserver(function () { requestAnimationFrame(refresh); })
+            .observe(document.documentElement, { attributes: true, attributeFilter: ["data-mode", "data-theme", "data-design"] });
+    }
+    document.addEventListener("DOMContentLoaded", refresh);
+    window.addEventListener("load", refresh);
+})();
