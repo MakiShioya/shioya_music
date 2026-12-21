@@ -76,4 +76,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- Android 13 以降で通知を出すため（再生中の通知は、許可がなくても通知の引き出しには出る） -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 曲を mp3 で保存するとき、Android 7〜9 だけ要る（10 以上は許可なしで保存できる） -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 </manifest>

@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AuthPlugin.class);
         registerPlugin(GoogleAuthPlugin.class);
         registerPlugin(MusicControlsPlugin.class);
+        registerPlugin(AudioSaverPlugin.class);
         super.onCreate(savedInstanceState);
 
         // 「戻る」（2026-12-19〜）

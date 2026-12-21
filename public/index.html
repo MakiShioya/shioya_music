@@ -134,6 +134,12 @@
                 <div class="dl-buttons">
                     <button class="dl-btn strong" id="ui-download-execute-btn" onclick="executeDownload()">ダウンロード</button>
                 </div>
+                <div id="ui-save-mp3-area" style="display:none;">
+                    <div class="note-box" id="ui-save-mp3-desc" style="margin-top:16px;">mp3 のファイルとして端末の「Music/Shioya Music」フォルダに保存することもできます。ほかの音楽アプリやパソコンでも聴けます。</div>
+                    <div class="dl-buttons">
+                        <button class="dl-btn" id="ui-save-mp3-btn" onclick="saveTrackAsFile()">mp3 で保存</button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -1127,18 +1133,54 @@
                 titleEl.textContent = lang === 'en' ? "Remove Download" : "ダウンロードの削除";
                 descEl.textContent = lang === 'en' ? "This track is saved. Do you want to remove it from your device?" : "この曲はすでに端末に保存されています。端末からデータを削除しますか？";
                 btnEl.textContent = lang === 'en' ? "Remove" : "削除する";
-                btnEl.style.borderColor = "var(--accent-pink)";
-                btnEl.style.color = "var(--accent-pink)";
+                btnEl.classList.remove('strong'); btnEl.classList.add('danger');
                 btnEl.onclick = removeDownload;
             } else {
                 titleEl.textContent = lang === 'en' ? "Download Track" : "楽曲のダウンロード";
                 descEl.textContent = lang === 'en' ? "Download to device? (Enables offline playback but uses storage space.)" : "この曲を端末にダウンロードしますか？（オフラインで視聴可能になる代わりにアプリの容量は重くなります。）";
                 btnEl.textContent = lang === 'en' ? "Download" : "ダウンロード";
-                btnEl.style.borderColor = "var(--text-main)";
-                btnEl.style.color = "var(--text-main)";
+                btnEl.classList.remove('danger'); btnEl.classList.add('strong');
                 btnEl.onclick = executeDownload;
             }
+            const saveArea = document.getElementById('ui-save-mp3-area');
+            if (saveArea) {
+                saveArea.style.display = nativeAudioSaver ? '' : 'none';
+                document.getElementById('ui-save-mp3-desc').textContent = lang === 'en'
+                    ? 'You can also save this track as an mp3 file in the "Music/Shioya Music" folder, so you can play it in other music apps or on your computer.'
+                    : 'mp3 のファイルとして端末の「Music/Shioya Music」フォルダに保存することもできます。ほかの音楽アプリやパソコンでも聴けます。';
+                document.getElementById('ui-save-mp3-btn').textContent = lang === 'en' ? 'Save as mp3' : 'mp3 で保存';
+            }
             openModal('downloadModal');
+        }
+
+        // 曲を mp3 のファイルとして端末に保存する（Android だけ・2026-12-21〜。全部の曲・誰でも無料）
+        const nativeAudioSaver = (window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android'
+            && window.Capacitor.Plugins && window.Capacitor.Plugins.AudioSaver) || null;
+        let savingTrackFile = false;
+        async function saveTrackAsFile() {
+            if (!nativeAudioSaver || savingTrackFile) return;
+            const lang = document.getElementById('langSelect').value;
+            const track = trackData[currentIndex];
+            closeModal('downloadModal');
+            if (!navigator.onLine) {
+                showToast(lang === 'en' ? "Please connect to the internet to save the file." : "電波のある所で保存してください。");
+                return;
+            }
+            savingTrackFile = true;
+            showToast(lang === 'en' ? `Saving "${track.title}"...` : `「${track.title}」を保存しています...`);
+            try {
+                const r = await nativeAudioSaver.save({ url: track.file, title: track.title, artist: track.artist || '' });
+                showToast(lang === 'en' ? `Saved to Music/Shioya Music (${r.fileName})` : `Music/Shioya Music に保存しました（${r.fileName}）`);
+            } catch (e) {
+                console.error("mp3 の保存に失敗しました:", e);
+                if (e && e.message === 'permission') {
+                    showToast(lang === 'en' ? "Storage permission is needed to save the file." : "保存するには、ストレージの許可が必要です。");
+                } else {
+                    showToast(lang === 'en' ? "Could not save the file." : "保存に失敗しました。");
+                }
+            } finally {
+                savingTrackFile = false;
+            }
         }
 
         async function executeDownload() {
